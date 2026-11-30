@@ -14,73 +14,78 @@ def Kripke (S : SemSet) : SemSet
 | Γ, A, t => ∀ {r1 Δ}, Γ -⟨r1⟩> Δ -> (r2 : Ren Ty) -> S Δ A⟨r2⟩ t⟨r1, r2⟩
 
 mutual
-  inductive SnNor : SemSet -> SemSet
-  | lam (S : Ty -> SemSet) {T Γ A B t} :
-    Kripke (S $ A -:> B) Γ (A -:> B) (λ[A] t) ->
-    SnNor (S B) (A::Γ) B t ->
-    T = S (A -:> B) ->
-    SnNor T Γ (A -:> B) (λ[A] t)
-  | tlam (S : Ty -> SemSet) {T Γ P t} :
-    Kripke (S $ `∀ P) Γ (`∀ P) (Λ t) ->
-    SnNor (S $ P) Γ⟨.add Ty 1⟩ P t ->
-    T = S (`∀ P) ->
-    SnNor T Γ (`∀ P) (Λ t)
-  | neu {S Γ A t} : SnNeu S Γ A t -> SnNor S Γ A t
+  inductive SnNor (F : Ty -> SemSet) : SemSet -> SemSet
+  | lam {T Γ A B t} :
+    Kripke (F $ A -:> B) Γ (A -:> B) (λ[A] t) ->
+    SnNor F (F B) (A::Γ) B t ->
+    T = F (A -:> B) ->
+    SnNor F T Γ (A -:> B) (λ[A] t)
+  | tlam {T Γ P t} :
+    Kripke (F $ `∀ P) Γ (`∀ P) (Λ t) ->
+    SnNor F (F $ P) Γ⟨.add Ty 1⟩ P t ->
+    T = F (`∀ P) ->
+    SnNor F T Γ (`∀ P) (Λ t)
+  | neu {S Γ A t} : SnNeu F S Γ A t -> SnNor F S Γ A t
   | red {S Γ A t t'} :
-    SnRed S Γ A t t' ->
-    SnNor S Γ A t' ->
-    SnNor S Γ A t
+    SnRed F S Γ A t t' ->
+    SnNor F S Γ A t' ->
+    SnNor F S Γ A t
 
-  inductive SnNeu : SemSet -> SemSet
-  | var (S : Ty -> SemSet) {T Γ A x} :
+  inductive SnNeu (F : Ty -> SemSet) : SemSet -> SemSet
+  | var {T Γ A x} :
     Γ[x]? = some A ->
-    T = S A ->
-    SnNeu T Γ A #x
-  | app (S : Ty -> SemSet) {T Γ A B f a} :
-    SnNeu (S $ A -:> B) Γ (A -:> B) f ->
-    SnNor (S A) Γ A a ->
-    T = S B ->
-    SnNeu T Γ B (f `• a)
-  | tapp (S : Ty -> SemSet) {T Γ P P' f A} :
-    SnNeu (S $ `∀ P) Γ (`∀ P) f ->
+    T = F A ->
+    SnNeu F T Γ A #x
+  | app {T Γ A B f a} :
+    SnNeu F (F $ A -:> B) Γ (A -:> B) f ->
+    SnNor F (F A) Γ A a ->
+    T = F B ->
+    SnNeu F T Γ B (f `• a)
+  | tapp {T Γ P P' f A} :
+    SnNeu F (F $ `∀ P) Γ (`∀ P) f ->
     P' = P[su A .: 𝐬0] ->
-    T = S P' ->
-    SnNeu T Γ P' (f •[A])
+    T = F P' ->
+    SnNeu F T Γ P' (f •[A])
 
-  inductive SnRed : SemSet -> SemRel
-  | beta (S : Ty -> SemSet) {T Γ A B b t} :
-    SnNor (S A) Γ A t ->
-    T = S B ->
-    SnRed T Γ B ((λ[A] b) `• t) b[su t .: 𝐬0, .id Ty]
-  | tbeta (S : Ty -> SemSet) {T Γ P b t} :
-    T = S P ->
-    SnRed T Γ P ((Λ b) •[t]) b[.id Term, su t .: 𝐬0]
-  | step_app (S : Ty -> SemSet) {T Γ A B f a f'} :
-    SnRed (S $ A -:> B) Γ (A -:> B) f f' ->
-    T = S B ->
-    SnRed T Γ B (f `• a) (f' `• a)
-  | step_tapp (S : Ty -> SemSet) {T Γ P P' f A f'} :
-    SnRed (S $ `∀ P) Γ (`∀ P) f f' ->
+  inductive SnRed (F : Ty -> SemSet) : SemSet -> SemRel
+  | beta {T Γ A B b t} :
+    SnNor F (F A) Γ A t ->
+    T = F B ->
+    SnRed F T Γ B ((λ[A] b) `• t) b[su t .: 𝐬0, .id Ty]
+  | tbeta {T Γ P b t} :
+    T = F P ->
+    SnRed F T Γ P ((Λ b) •[t]) b[.id Term, su t .: 𝐬0]
+  | step_app {T Γ A B f a f'} :
+    SnRed F (F $ A -:> B) Γ (A -:> B) f f' ->
+    T = F B ->
+    SnRed F T Γ B (f `• a) (f' `• a)
+  | step_tapp {T Γ P P' f A f'} :
+    SnRed F (F $ `∀ P) Γ (`∀ P) f f' ->
     P' = P[su A .: 𝐬0] ->
-    T = S P' ->
-    SnRed T Γ P' (f •[A]) (f' •[A])
+    T = F P' ->
+    SnRed F T Γ P' (f •[A]) (f' •[A])
 end
 
 mutual
-  theorem SnNor.rename {S : Ty -> SemSet} {T Γ Δ A t r1}
-    (mr : Γ -⟨r1⟩> Δ) (r2 : Ren Ty) (e1 : T = S A)
-    : SnNor T Γ A t -> SnNor (S A⟨r2⟩) Δ⟨r2⟩ A⟨r2⟩ t⟨r1, r2⟩
-  | .lam (A := C) (B := B) S' j1 j2 e2 =>
-    have lem := @SnNor.rename S' _ _ _ B _ _ (mr.lift [C]) r2 rfl j2
-    .lam S' sorry (lem %simp) (by simp; sorry)
+  theorem SnNor.rename {F T Γ Δ A t r1}
+    (mr : Γ -⟨r1⟩> Δ) (r2 : Ren Ty) (e1 : T = F A)
+    : SnNor F T Γ A t -> SnNor F (F A⟨r2⟩) Δ⟨r2⟩ A⟨r2⟩ t⟨r1, r2⟩
+  | .lam (A := C) (B := B) (t := t) j1 j2 e2 =>
+    have lem1 : Kripke (F $ (C -:> B)⟨r2⟩) Δ⟨r2⟩ (C -:> B)⟨r2⟩ (λ[C] t)⟨r1, r2⟩ := λ {r Ξ} m1 m2 => by
+      simp
+      sorry
+    have lem2 := @SnNor.rename  F _ _ _ B _ _ (mr.lift [C]) r2 rfl j2
+    .lam lem1 (lem2 %simp) (by simp)
   | _ => sorry
 
-  theorem SnNeu.rename {S Γ Δ A t r1} (mr : Γ -⟨r1⟩> Δ) (r2 : Ren Ty)
-    : SnNeu S Γ A t -> SnNeu S Δ A⟨r2⟩ t⟨r1, r2⟩
+  theorem SnNeu.rename {F T Γ Δ A t r1}
+    (mr : Γ -⟨r1⟩> Δ) (r2 : Ren Ty) (e1 : T = F A)
+    : SnNeu F T Γ A t -> SnNeu F (F A⟨r2⟩) Δ A⟨r2⟩ t⟨r1, r2⟩
   := sorry
 
-  theorem SnRed.rename {S Γ Δ A t t' r1} (mr : Γ -⟨r1⟩> Δ) (r2 : Ren Ty)
-    : SnRed S Γ A t t' -> SnRed S Δ A⟨r2⟩ t⟨r1, r2⟩ t'⟨r1, r2⟩
+  theorem SnRed.rename {F T Γ Δ A t t' r1}
+    (mr : Γ -⟨r1⟩> Δ) (r2 : Ren Ty) (e1 : T = F A)
+    : SnRed F T Γ A t t' -> SnRed F (F A⟨r2⟩) Δ A⟨r2⟩ t⟨r1, r2⟩ t'⟨r1, r2⟩
   := sorry
 end
 
