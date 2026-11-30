@@ -97,9 +97,9 @@ mutual
   | SnNor.inj2 h1 h2 =>
     SnNor.inj2 (λ m' => h1 (m.comp m') %simp) (h2.rename m)
   | SnNor.zero => .zero
-  | SnNor.succ h1 => SnNor.succ (h1.rename m)
-  | SnNor.red h1 h2 => SnNor.red (h1.rename m) (h2.rename m)
-  | SnNor.neu h1 => SnNor.neu (h1.rename m)
+  | SnNor.succ h1 => .succ (h1.rename m)
+  | SnNor.red h1 h2 => .red (h1.rename m) (h2.rename m)
+  | SnNor.neu h1 => .neu (h1.rename m)
 
   theorem SnNeu.rename {S t Γ Δ T r} (m : Γ -⟨r⟩> Δ) : SnNeu S Γ T t -> SnNeu S Δ T t⟨r⟩
   | .var h1 => .var (m.act h1)
