@@ -88,9 +88,7 @@ end
 mutual
   theorem SnNor.rename {S t Γ Δ T r} (m : Γ -⟨r⟩> Δ) : SnNor S Γ T t -> SnNor S Δ T t⟨r⟩
   | SnNor.lam (A := A) (S2 := S2) h1 h2 =>
-    SnNor.lam (S2 := S2)
-    (@λ r' Γ' j => @h1 (r >> r') _ (m.comp j) %simp)
-    (SnNor.rename (m.lift A) h2)
+    SnNor.lam (S2 := S2) (@λ r' Γ' j => @h1 (r >> r') _ (m.comp j) %simp) (SnNor.rename (m.lift A) h2)
   | SnNor.unit => .unit
   | SnNor.pair h1 h2 h3 =>
     .pair (λ m' => h1 (m.comp m') %simp) (h2.rename m) (h3.rename m)
@@ -182,7 +180,7 @@ theorem ℰ.app {S Δ T A B f a}
   .red (.beta (S1 := 𝒱 A') $ j1 %simp [e3.1, ℰ]) (j3' j1)
 | .neu j3 =>
   have lem : SnNeu (𝒱 (A -:> B)) Δ (A -:> B) f := j3 |> cast (by subst e1 e2; simp)
-  SnNor.neu (SnNeu.app (lem) j1)
+  SnNor.neu (SnNeu.app lem j1)
 | .red (t' := f') j3 j4 =>
   have lem1 := ℰ.app e1 e2 j1 j4
   have lem2 : SnRed (𝒱 (A -:> B)) Δ (A -:> B) f f' := j3 |> cast (by subst e1 e2; simp)
