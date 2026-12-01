@@ -7,8 +7,14 @@ open LeanSubst
 
 namespace SystemFWithData
 
+syntax "ε " ident " : " term " => " term : term
+macro_rules
+| `(ε $x : $A => $t) => `(Classical.strongIndefiniteDescription (fun ($x:ident : $A) => $t) inferInstance)
+
 def SemSet := List Ty -> Ty -> Term -> Prop
 def SemRel := List Ty -> Ty -> Term -> Term -> Prop
+
+instance : Nonempty (Ty -> SemSet) := ⟨λ _ _ _ _ => True⟩
 
 def Kripke (S : SemSet) : SemSet
 | Γ, A, t => ∀ {r1 Δ}, Γ -⟨r1⟩> Δ -> (r2 : Ren Ty) -> S Δ A⟨r2⟩ t⟨r1, r2⟩
@@ -89,16 +95,51 @@ mutual
   := sorry
 end
 
--- @[simp]
--- instance : Model SemSet where
---   Arrow A B := fun
---     | Γ, A' -:> B', λ[_] t =>
---       ∀ (a : Action Term), SnNor A Γ A' a -> SnNor B Γ B' t[a .: 𝐬0, .id Ty]
---     | _, _, _ => False
---   All P := fun
---     | Γ, `∀ P', Λ t =>
---       ∀ (A : SemSet) (a : Action Ty), SnNor (P A) Γ P'[a .: .id Ty] t[.id Term, a .: 𝐬0]
---     | _, _, _ => False
+def LR (ξ : Nat -> SemSet) : Ty -> SemSet
+| t#x, Γ, A, t => ξ x Γ A t
+| A -:> B, Γ, A' -:> B', λ[_] t =>
+  ∀ (a : Action Term), SnNor (ε x : Ty -> SemSet => x A = LR ξ A) (LR ξ A) Γ A' a ->
+    SnNor (ε x : Ty -> SemSet => x B = LR ξ B) (LR ξ B) Γ B' t[a .: 𝐬0, .id Ty]
+| `∀ P, Γ, `∀ P', Λ t => ∀ (A : SemSet) (a : Action Ty),
+  SnNor (ε x : Ty -> SemSet => x P = LR (A .: ξ) P) (LR (A .: ξ) P) Γ P'[a .: .id Ty] t[.id Term, a .: 𝐬0]
+| _, _, _, _ => False
+
+theorem test {ξ A} : (Classical.strongIndefiniteDescription (λ (x : Ty -> SemSet) => (x A = LR ξ A)) inferInstance).val A = LR ξ A := by
+  generalize zdef : Classical.strongIndefiniteDescription (λ (x : Ty -> SemSet) => (x A = LR ξ A)) inferInstance = z at *
+  rcases z with ⟨z, h⟩; simp
+  apply h; grind
+
+mutual
+  theorem SnNor.promote {H T ξ Γ A t} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = LR ξ A)
+    : SnNor H T Γ A t -> SnNor (LR ξ) (LR ξ A) Γ A t
+  | .lam (A := A) (B := B) (t := t) j1 j2 e => by
+    generalize zdef : ε x : Ty -> SemSet => x (A -:> B) = LR ξ (A -:> B) = z at *
+    rcases z with ⟨z, h⟩; simp at *; subst e e1
+
+
+
+
+    sorry
+  | .tlam j1 j2 e => sorry
+  | _ => sorry
+
+  theorem SnNeu.promote {H T ξ Γ A t} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = (LR ξ A))
+    : SnNeu H T Γ A t -> SnNeu (LR ξ) (LR ξ A) Γ A t := sorry
+
+  theorem SnRed.promote {H T ξ Γ A t t'} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = (LR ξ A))
+    : SnRed H T Γ A t t' -> SnRed (LR ξ) (LR ξ A) Γ A t t' := sorry
+end
+
+@[simp]
+instance : Model SemSet where
+  Arrow A B := fun
+    | Γ, A' -:> B', λ[_] t =>
+      ∀ (a : Action Term), SnNor (ε x. x A' = A) A Γ A' a -> SnNor (ε x. x B' = B) B Γ B' t[a .: 𝐬0, .id Ty]
+    | _, _, _ => False
+  All P := fun
+    | Γ, `∀ P', Λ t =>
+      ∀ (A : SemSet) (a : Action Ty), SnNor (ε x. x P' = P A) (P A) Γ P'[a .: .id Ty] t[.id Term, a .: 𝐬0]
+    | _, _, _ => False
 
 -- @[simp]
 -- def 𝒱 (A : Ty) (ξ : Nat -> SemSet) := ⟦ A ⟧ ξ
