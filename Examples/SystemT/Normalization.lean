@@ -88,14 +88,11 @@ end
 mutual
   theorem SnNor.rename {S t Γ Δ T r} (m : Γ -⟨r⟩> Δ) : SnNor S Γ T t -> SnNor S Δ T t⟨r⟩
   | SnNor.lam (A := A) (S2 := S2) h1 h2 =>
-    SnNor.lam (S2 := S2) (@λ r' Γ' j => @h1 (r >> r') _ (m.comp j) %simp) (SnNor.rename (m.lift A) h2)
+    SnNor.lam (S2 := S2) (@λ r' Γ' j => @h1 (r >> r') _ (m.comp j) %simp) (h2.rename (m.lift A))
   | SnNor.unit => .unit
-  | SnNor.pair h1 h2 h3 =>
-    .pair (λ m' => h1 (m.comp m') %simp) (h2.rename m) (h3.rename m)
-  | SnNor.inj1 h1 h2 =>
-    SnNor.inj1 (λ m' => h1 (m.comp m') %simp) (h2.rename m)
-  | SnNor.inj2 h1 h2 =>
-    SnNor.inj2 (λ m' => h1 (m.comp m') %simp) (h2.rename m)
+  | SnNor.pair h1 h2 h3 => .pair (λ m' => h1 (m.comp m') %simp) (h2.rename m) (h3.rename m)
+  | SnNor.inj1 h1 h2 => SnNor.inj1 (λ m' => h1 (m.comp m') %simp) (h2.rename m)
+  | SnNor.inj2 h1 h2 => SnNor.inj2 (λ m' => h1 (m.comp m') %simp) (h2.rename m)
   | SnNor.zero => .zero
   | SnNor.succ h1 => .succ (h1.rename m)
   | SnNor.red h1 h2 => .red (h1.rename m) (h2.rename m)
@@ -106,8 +103,7 @@ mutual
   | .app h1 h2 => .app (h1.rename m) (h2.rename m)
   | .proj1 h1 => .proj1 (h1.rename m)
   | .proj2 h1 => .proj2 (h1.rename m)
-  | .split (A := A) (B := B) h1 h2 h3 =>
-    .split (h1.rename m) (h2.rename (m.lift A)) (h3.rename (m.lift B))
+  | .split (A := A) (B := B) h1 h2 h3 => .split (h1.rename m) (h2.rename (m.lift A)) (h3.rename (m.lift B))
   | .absurd h1 => .absurd (h1.rename m)
   | .nrec h1 h2 h3 => .nrec (h1.rename m) (h2.rename m) (h3.rename ((m.lift T).lift ℕ %simp))
 

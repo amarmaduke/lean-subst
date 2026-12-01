@@ -87,7 +87,7 @@ theorem Typing.rename {Γ Δ t A} {r : Ren Term} (m : Γ -⟨r⟩> Δ) : Γ ⊢ 
 | fst t => fst (t.rename m)
 | snd t => snd (t.rename m)
 | absurd t => absurd (t.rename m)
-| split t l r => split (t.rename m) (l.rename (.lift _ m)) (r.rename (.lift _ m))
+| split t l r => split (t.rename m) (l.rename (m.lift _)) (r.rename (m.lift _))
 | inj1 t => inj1 (t.rename m)
 | inj2 t => inj2 (t.rename m)
 | zero => zero
