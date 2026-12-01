@@ -103,22 +103,22 @@ mutual
   | .app h1 h2 => .app (h1.rename m) (h2.rename m)
   | .proj1 h1 => .proj1 (h1.rename m)
   | .proj2 h1 => .proj2 (h1.rename m)
-  | .split (A := A) (B := B) h1 h2 h3 => .split (h1.rename m) (h2.rename (m.lift A)) (h3.rename (m.lift B))
+  | .split (A := A) (B := B) h1 h2 h3 =>
+    .split (h1.rename m) (h2.rename (m.lift A)) (h3.rename (m.lift B))
   | .absurd h1 => .absurd (h1.rename m)
   | .nrec h1 h2 h3 => .nrec (h1.rename m) (h2.rename m) (h3.rename ((m.lift T).lift ℕ %simp))
 
   theorem SnRed.rename {S t t' Γ Δ T r} (m : Γ -⟨r⟩> Δ) : SnRed S Γ T t t' -> SnRed S Δ T t⟨r⟩ t'⟨r⟩
-  | .beta (S1 := S1) (S2 := S2) (A := A) (b := b) (t := t') h1 =>
-    @SnRed.beta S1 S2 Δ (t := t'⟨r⟩) (b := b⟨r.lift⟩) A T (h1.rename m) %simp
+  | .beta (S2 := S2) (b := b) h1 => @SnRed.beta _ S2 _ _ T b⟨r.lift⟩ _ (h1.rename m) %simp
   | .proj1 h1 => .proj1 (h1.rename m)
   | .proj2 h1 => .proj2 (h1.rename m)
-  | .split1 (A := A) (B := B) (t := t) (l := l) (r := r') h1 h2 =>
+  | .split1 (B := B) (l := l) h1 h2 =>
     SnRed.split1 (l := l⟨r.lift⟩) (h1.rename m) (h2.rename (m.lift B)) %simp
-  | .split2 (A := A) (B := B) (t := t) (l := l) (r := r') h1 h2 =>
+  | .split2 (A := A) (r := r') h1 h2 =>
     SnRed.split2 (r := r'⟨r.lift⟩) (h1.rename m) (h2.rename (m.lift A)) %simp
   | .zero h1 => .zero (h1.rename ((m.lift T).lift ℕ) %simp)
-  | .succ (S3 := S3) (s := s) (z := z) h1 h2 =>
-    SnRed.succ (S3 := S3) (z := z⟨r⟩) (s := s⟨r.lift.lift⟩) (h1.rename m) ((h2.rename m) %simp) %simp
+  | .succ (S3 := S3) (s := s) h1 h2 =>
+    SnRed.succ (S3 := S3) (s := s⟨r.lift.lift⟩) (h1.rename m) (h2.rename m %simp) %simp
   | .step_app h1 => .step_app (h1.rename m)
   | .step_proj1 h1 => .step_proj1 (h1.rename m)
   | .step_proj2 h1 => .step_proj2 (h1.rename m)
@@ -159,8 +159,8 @@ theorem SemSubst.su {Γ Δ A σ a} (j : ℰ Δ A a) (m : Γ -⟦σ⟧> Δ) : (A:
 
 theorem SemSubst.lift {Γ Δ σ} (m : Γ -⟦σ⟧> Δ) A : A::Γ -⟦σ.lift⟧> A::Δ := .mk @λ i T h =>
   match i with
-  | 0 => SnNor.neu (SnNeu.var h)
-  | n + 1 => SnNor.rename (r := Ren.add Term 1) (Δ := (A::Δ)) (TypingRen.succ) (m.act h) %simp
+  | 0 => .neu $ .var h
+  | n + 1 => SnNor.rename (r := .add Term 1) (Δ := (A::Δ)) .succ (m.act h) %simp
 
 theorem SemSubst.comp {Γ Δ Ξ σ r} (m1 : Γ -⟦σ⟧> Δ) (m2 : Δ -⟨r⟩> Ξ) : Γ -⟦σ >> ·⟨r⟩⟧> Ξ :=
   ⟨@λ i T h => ((m1.act h).rename m2) %simp⟩
@@ -174,14 +174,8 @@ theorem ℰ.app {S Δ T A B f a}
   have j3' : ∀ {a}, SnNor (𝒱 A) Δ A a -> SnNor (𝒱 B) Δ B t[su a .: .id Term] := by
     simp_all [Kripke]; exact (j3 .id)
   .red (.beta (S1 := 𝒱 A') $ j1 %simp [e3.1, ℰ]) (j3' j1)
-| .neu j3 =>
-  have lem : SnNeu (𝒱 (A -:> B)) Δ (A -:> B) f := j3 |> cast (by subst e1 e2; simp)
-  SnNor.neu (SnNeu.app lem j1)
-| .red (t' := f') j3 j4 =>
-  have lem1 := ℰ.app e1 e2 j1 j4
-  have lem2 : SnRed (𝒱 (A -:> B)) Δ (A -:> B) f f' := j3 |> cast (by subst e1 e2; simp)
-  have lem3 := SnRed.step_app (a := a) (S2 := 𝒱 (B)) lem2
-  SnNor.red lem3 lem1
+| .neu j3 => .neu (.app (S1 := S) (j3 %simp [e1, e2]) j1)
+| .red (t' := f') j3 j4 => .red (.step_app (S1 := S) $ j3 %simp [e1, e2]) (ℰ.app e1 e2 j1 j4)
 
 theorem ℰ.fst {S Δ T A B t}
   (e1 : S = 𝒱 (A `× B)) (e2 : T = (A `× B))
@@ -190,12 +184,8 @@ theorem ℰ.fst {S Δ T A B t}
   have e3 : A = A' ∧ B = B' := by injection e2; simp [*]
   have j3' : ℰ Δ A t ∧ ℰ Δ B s := j3 .id %simp [e1, ℰ]
   .red (.proj1 j3'.2) j3'.1
-| .neu j3 => SnNor.neu (SnNeu.proj1 (S1 := S) (A := A) (B := B) (j3 |> cast (by subst e1 e2; simp)))
-| .red (t' := t') j3 j4 =>
-  have lem1 := ℰ.fst e1 e2 j4
-  have lem2 : SnRed (𝒱 (A `× B)) Δ (A `× B) t t' := j3 |> cast (by subst e1 e2; simp)
-  have lem3 : SnRed (𝒱 (A)) Δ A (Term.proj 1 t) (Term.proj 1 t') := SnRed.step_proj1 lem2
-  SnNor.red lem3 lem1
+| .neu j3 => .neu $ .proj1 $ j3 %simp [e1, e2]
+| .red (t' := t') j3 j4 => .red (.step_proj1 (S1 := S) $ j3 %simp [e1, e2]) (ℰ.fst e1 e2 j4)
 
 theorem ℰ.snd {S Δ T A B t}
   (e1 : S = 𝒱 (A `× B)) (e2 : T = (A `× B))
@@ -204,12 +194,8 @@ theorem ℰ.snd {S Δ T A B t}
   have e3 : A = A' ∧ B = B' := by injection e2; simp [*]
   have j3' : ℰ Δ A t ∧ ℰ Δ B s := j3 .id %simp [e1, ℰ]
   .red (.proj2 j3'.1) j3'.2
-| .neu j3 => SnNor.neu (SnNeu.proj2 (S1 := S) (A := A) (B := B) (j3 |> cast (by subst e1 e2; simp)))
-| .red (t' := t') j3 j4 =>
-  have lem1 := ℰ.snd e1 e2 j4
-  have lem2 : SnRed (𝒱 (A `× B)) Δ (A `× B) t t' := j3 |> cast (by subst e1 e2; simp)
-  have lem3 : SnRed (𝒱 (B)) Δ B (Term.proj 2 t) (Term.proj 2 t') := SnRed.step_proj2 lem2
-  SnNor.red lem3 lem1
+| .neu j3 => .neu $ .proj2 $ j3 %simp [e1, e2]
+| .red (t' := t') j3 j4 => .red (.step_proj2 (S1 := S) $ j3 %simp [e1, e2]) (ℰ.snd e1 e2 j4)
 
 theorem ℰ.absurd {S Δ T A t}
   (e1 : S = 𝒱 ⊥) (e2 : T = ⊥)
@@ -232,12 +218,9 @@ theorem ℰ.split {S Δ T A B C t l r}
   have e3 : A = A' ∧ B = B' := by injection e2; simp [*]
   have j3' : ℰ Δ B t := j3 .id %simp [e1, ℰ]
   .red (.split2 j4 (j1 %simp [e1, e3, ℰ])) (j2' j3')
-| .neu j3 => SnNor.neu (SnNeu.split (S1 := S) (j3 |> cast (by subst e2; simp)) j1 j2)
+| .neu j3 => .neu $ .split (S1 := S) (j3 %simp [e2]) j1 j2
 | .red j3 j4 (t' := t') =>
-  have lem1 := ℰ.split e1 e2 j1 j2 j1' j2' j4
-  have lem3 : SnRed (𝒱 (A `+ B)) Δ (A `+ B) t t' := j3 |> cast (by subst e1 e2; simp)
-  have lem2 := SnRed.step_split (r := r) (l := l) (C := C) (S2 := 𝒱 (C)) lem3
-  SnNor.red lem2 lem1
+  .red (.step_split (S1 := S) $ j3 %simp [e1, e2]) (ℰ.split e1 e2 j1 j2 j1' j2' j4)
 
 theorem ℰ.nrec {S Δ A T n z s}
   (e1 : S = 𝒱 ℕ) (e2 : T = ℕ)
