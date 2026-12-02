@@ -7,70 +7,72 @@ open LeanSubst
 
 namespace SystemFWithData
 
-syntax "ε " ident " : " term " => " term : term
-macro_rules
-| `(ε $x : $A => $t) => `(Classical.strongIndefiniteDescription (fun ($x:ident : $A) => $t) inferInstance)
-
 def SemSet := List Ty -> Ty -> Term -> Prop
 def SemRel := List Ty -> Ty -> Term -> Term -> Prop
 
 instance : Nonempty (Ty -> SemSet) := ⟨λ _ _ _ _ => True⟩
 
+-- Make the renaming (r2) injective
 def Kripke (S : SemSet) : SemSet
 | Γ, A, t => ∀ {r1 Δ}, Γ -⟨r1⟩> Δ -> (r2 : Ren Ty) -> S Δ A⟨r2⟩ t⟨r1, r2⟩
 
 mutual
-  inductive SnNor (F : Ty -> SemSet) : SemSet -> SemSet
-  | lam {T Γ A B t} :
+  inductive SnNor : SemSet -> SemSet
+  | lam (F : Ty -> SemSet) {T Γ A B t} :
     Kripke (F $ A -:> B) Γ (A -:> B) (λ[A] t) ->
-    SnNor F (F B) (A::Γ) B t ->
+    SnNor (F B) (A::Γ) B t ->
     T = F (A -:> B) ->
-    SnNor F T Γ (A -:> B) (λ[A] t)
-  | tlam {T Γ P t} :
+    SnNor T Γ (A -:> B) (λ[A] t)
+  | tlam (F : Ty -> SemSet) {T Γ P t} :
     Kripke (F $ `∀ P) Γ (`∀ P) (Λ t) ->
-    SnNor F (F $ P) Γ⟨.add Ty 1⟩ P t ->
+    SnNor (F $ P) Γ⟨.add Ty 1⟩ P t ->
     T = F (`∀ P) ->
-    SnNor F T Γ (`∀ P) (Λ t)
-  | neu {S Γ A t} : SnNeu F S Γ A t -> SnNor F S Γ A t
-  | red {S Γ A t t'} :
-    SnRed F S Γ A t t' ->
-    SnNor F S Γ A t' ->
-    SnNor F S Γ A t
+    SnNor T Γ (`∀ P) (Λ t)
+  | neu (F : Ty -> SemSet) {S Γ A t} : SnNeu S Γ A t -> SnNor S Γ A t
+  | red (F : Ty -> SemSet) {S Γ A t t'} :
+    SnRed S Γ A t t' ->
+    SnNor S Γ A t' ->
+    SnNor S Γ A t
 
-  inductive SnNeu (F : Ty -> SemSet) : SemSet -> SemSet
-  | var {T Γ A x} :
+  inductive SnNeu : SemSet -> SemSet
+  | var (F : Ty -> SemSet) {T Γ A x} :
     Γ[x]? = some A ->
     T = F A ->
-    SnNeu F T Γ A #x
-  | app {T Γ A B f a} :
-    SnNeu F (F $ A -:> B) Γ (A -:> B) f ->
-    SnNor F (F A) Γ A a ->
+    SnNeu T Γ A #x
+  | app (F : Ty -> SemSet) {T Γ A B f a} :
+    SnNeu (F $ A -:> B) Γ (A -:> B) f ->
+    SnNor (F A) Γ A a ->
     T = F B ->
-    SnNeu F T Γ B (f `• a)
-  | tapp {T Γ P P' f A} :
-    SnNeu F (F $ `∀ P) Γ (`∀ P) f ->
+    SnNeu T Γ B (f `• a)
+  | tapp (F : Ty -> SemSet) {T Γ P P' f A} :
+    SnNeu (F $ `∀ P) Γ (`∀ P) f ->
     P' = P[su A .: 𝐬0] ->
     T = F P' ->
-    SnNeu F T Γ P' (f •[A])
+    SnNeu T Γ P' (f •[A])
 
-  inductive SnRed (F : Ty -> SemSet) : SemSet -> SemRel
-  | beta {T Γ A B b t} :
-    SnNor F (F A) Γ A t ->
+  inductive SnRed : SemSet -> SemRel
+  | beta (F : Ty -> SemSet) {T Γ A B b t} :
+    SnNor (F A) Γ A t ->
     T = F B ->
-    SnRed F T Γ B ((λ[A] b) `• t) b[su t .: 𝐬0, .id Ty]
-  | tbeta {T Γ P b t} :
+    SnRed T Γ B ((λ[A] b) `• t) b[su t .: 𝐬0, .id Ty]
+  | tbeta (F : Ty -> SemSet) {T Γ P b t} :
     T = F P ->
-    SnRed F T Γ P ((Λ b) •[t]) b[.id Term, su t .: 𝐬0]
-  | step_app {T Γ A B f a f'} :
-    SnRed F (F $ A -:> B) Γ (A -:> B) f f' ->
+    SnRed T Γ P ((Λ b) •[t]) b[.id Term, su t .: 𝐬0]
+  | step_app (F : Ty -> SemSet) {T Γ A B f a f'} :
+    SnRed (F $ A -:> B) Γ (A -:> B) f f' ->
     T = F B ->
-    SnRed F T Γ B (f `• a) (f' `• a)
-  | step_tapp {T Γ P P' f A f'} :
-    SnRed F (F $ `∀ P) Γ (`∀ P) f f' ->
+    SnRed T Γ B (f `• a) (f' `• a)
+  | step_tapp (F : Ty -> SemSet) {T Γ P P' f A f'} :
+    SnRed (F $ `∀ P) Γ (`∀ P) f f' ->
     P' = P[su A .: 𝐬0] ->
     T = F P' ->
-    SnRed F T Γ P' (f •[A]) (f' •[A])
+    SnRed T Γ P' (f •[A]) (f' •[A])
 end
+
+-- (F A)⟨r⟩ = F A⟨r⟩
+
+-- F (A -:> B) = F' (A -:> B)
+-- F ((A -:> B)⟨r⟩) = F' ((A -:> B)⟨r⟩)
 
 mutual
   theorem SnNor.rename {F T Γ Δ A t r1}
@@ -98,37 +100,11 @@ end
 def LR (ξ : Nat -> SemSet) : Ty -> SemSet
 | t#x, Γ, A, t => ξ x Γ A t
 | A -:> B, Γ, A' -:> B', λ[_] t =>
-  ∀ (a : Action Term), SnNor (ε x : Ty -> SemSet => x A = LR ξ A) (LR ξ A) Γ A' a ->
+  ∀ (a : Action Term), SnNor (LR ξ A) Γ A' a ->
     SnNor (ε x : Ty -> SemSet => x B = LR ξ B) (LR ξ B) Γ B' t[a .: 𝐬0, .id Ty]
 | `∀ P, Γ, `∀ P', Λ t => ∀ (A : SemSet) (a : Action Ty),
   SnNor (ε x : Ty -> SemSet => x P = LR (A .: ξ) P) (LR (A .: ξ) P) Γ P'[a .: .id Ty] t[.id Term, a .: 𝐬0]
 | _, _, _, _ => False
-
-theorem test {ξ A} : (Classical.strongIndefiniteDescription (λ (x : Ty -> SemSet) => (x A = LR ξ A)) inferInstance).val A = LR ξ A := by
-  generalize zdef : Classical.strongIndefiniteDescription (λ (x : Ty -> SemSet) => (x A = LR ξ A)) inferInstance = z at *
-  rcases z with ⟨z, h⟩; simp
-  apply h; grind
-
-mutual
-  theorem SnNor.promote {H T ξ Γ A t} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = LR ξ A)
-    : SnNor H T Γ A t -> SnNor (LR ξ) (LR ξ A) Γ A t
-  | .lam (A := A) (B := B) (t := t) j1 j2 e => by
-    generalize zdef : ε x : Ty -> SemSet => x (A -:> B) = LR ξ (A -:> B) = z at *
-    rcases z with ⟨z, h⟩; simp at *; subst e e1
-
-
-
-
-    sorry
-  | .tlam j1 j2 e => sorry
-  | _ => sorry
-
-  theorem SnNeu.promote {H T ξ Γ A t} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = (LR ξ A))
-    : SnNeu H T Γ A t -> SnNeu (LR ξ) (LR ξ A) Γ A t := sorry
-
-  theorem SnRed.promote {H T ξ Γ A t t'} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = (LR ξ A))
-    : SnRed H T Γ A t t' -> SnRed (LR ξ) (LR ξ A) Γ A t t' := sorry
-end
 
 @[simp]
 instance : Model SemSet where
@@ -145,7 +121,7 @@ instance : Model SemSet where
 -- def 𝒱 (A : Ty) (ξ : Nat -> SemSet) := ⟦ A ⟧ ξ
 
 -- @[simp]
--- def ℰ Γ A ξ := SnNor (𝒱 A ξ) Γ A
+-- def ℰ Γ A ξ := Γ ⊢ t : A ∧ SnNor (𝒱 A ξ) Γ A
 
 -- structure SemSubst (Γ Δ : List Ty) (ξ : Nat -> SemSet) (σ : Subst Term) (τ : Subst Ty) where
 --   act : ∀ {i} {T : Ty}, Γ[i]? = some T -> ℰ Δ[τ] T[τ] ξ (σ.act i)
