@@ -7,10 +7,6 @@ open LeanSubst
 
 namespace SystemFWithData
 
-syntax "ε " ident " : " term " => " term : term
-macro_rules
-| `(ε $x : $A => $t) => `(Classical.strongIndefiniteDescription (fun ($x:ident : $A) => $t) inferInstance)
-
 def SemSet := List Ty -> Ty -> Term -> Prop
 def SemRel := List Ty -> Ty -> Term -> Term -> Prop
 
@@ -100,49 +96,20 @@ mutual
   := sorry
 end
 
-axiom LR.size : Ty -> Nat
-axiom LR.wf : ....
+axiom LR.sizeOf_Ty_skip {A : Ty} {k} : sizeOf A < k
 
-def LR (ξ : Nat -> SemSet) : Ty -> SemSet
+def 𝒱 (ξ : Nat -> SemSet) : Ty -> SemSet
 | t#x, Γ, A, t => ξ x Γ A t
 | A -:> B, Γ, A' -:> B', λ[_] t =>
-  ∀ (a : Action Term), SnNor (LR ξ A) Γ A' a ->
-    SnNor (ε x : Ty -> SemSet => x B = LR ξ B) (LR ξ B) Γ B' t[a .: 𝐬0, .id Ty]
+  ∀ (a : Action Term), SnNor (𝒱 ξ) (𝒱 ξ A) Γ A' a ->
+    SnNor (𝒱 ξ) (𝒱 ξ B) Γ B' t[a .: 𝐬0, .id Ty]
 | `∀ P, Γ, `∀ P', Λ t => ∀ (A : SemSet) (a : Action Ty),
-  SnNor (ε x : Ty -> SemSet => x P = LR (A .: ξ) P) (LR (A .: ξ) P) Γ P'[a .: .id Ty] t[.id Term, a .: 𝐬0]
+  SnNor (𝒱 ξ) (𝒱 (A .: ξ) P) Γ P'[a .: .id Ty] t[.id Term, a .: 𝐬0]
 | _, _, _, _ => False
-termination_by LR.size
-decreasing_by
-  apply LR.wf
-  all_goals try simp [*]; try grind
-  all_goals sorry
+termination_by t => sizeOf t
+decreasing_by all_goals apply LR.sizeOf_Ty_skip
 
 
-theorem test {ξ A} : (Classical.strongIndefiniteDescription (λ (x : Ty -> SemSet) => (x A = LR ξ A)) inferInstance).val A = LR ξ A := by
-  generalize zdef : Classical.strongIndefiniteDescription (λ (x : Ty -> SemSet) => (x A = LR ξ A)) inferInstance = z at *
-  rcases z with ⟨z, h⟩; simp
-  apply h; grind
-
-mutual
-  theorem SnNor.promote {H T ξ Γ A t} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = LR ξ A)
-    : SnNor H T Γ A t -> SnNor (LR ξ) (LR ξ A) Γ A t
-  | .lam (A := A) (B := B) (t := t) j1 j2 e => by
-    generalize zdef : ε x : Ty -> SemSet => x (A -:> B) = LR ξ (A -:> B) = z at *
-    rcases z with ⟨z, h⟩; simp at *; subst e e1
-
-
-
-
-    sorry
-  | .tlam j1 j2 e => sorry
-  | _ => sorry
-
-  theorem SnNeu.promote {H T ξ Γ A t} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = (LR ξ A))
-    : SnNeu H T Γ A t -> SnNeu (LR ξ) (LR ξ A) Γ A t := sorry
-
-  theorem SnRed.promote {H T ξ Γ A t t'} (e1 : H = (ε x : Ty -> SemSet => x A = LR ξ A).val) (e2 : T = (LR ξ A))
-    : SnRed H T Γ A t t' -> SnRed (LR ξ) (LR ξ A) Γ A t t' := sorry
-end
 
 @[simp]
 instance : Model SemSet where
