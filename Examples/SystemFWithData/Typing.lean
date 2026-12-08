@@ -31,109 +31,60 @@ end
 
 notation:60 Γ:60 " ⊢ " t:60 " : " A:60 => Typing Γ t A
 
--- inductive ListWf : List Unit -> List Ty -> Prop where
--- | nil {Δ} : ListWf Δ []
--- | cons {Δ Γ A} : Δ ⊢ A type -> ListWf Δ Γ -> ListWf Δ (A::Γ)
+structure TypingRen (r1 : Ren Term) (r2 : Ren Ty) (Γ Δ : List Ty) where
+  act : ∀ {x T}, Γ[x]? = some T -> Δ[r1.act x]? = some T⟨r2⟩
 
--- theorem ListWf.get {Δ Γ T} {x : Nat} (wf : ListWf Δ Γ) (h : Γ[x]? = some T) : Δ ⊢ T type :=
---   match wf, x with
---   | .nil, _ => by cases h
---   | .cons (A := A) j wf, 0 =>
---     have e : A = T := by simp at h; exact h
---     j %simp [e]
---   | .cons j wf, x + 1 => wf.get h
+notation:35 Γ:35 " -⟨" r1 "," r2 "⟩> " Δ:35 => TypingRen r1 r2 Γ Δ
 
--- structure KindingRen (r : Ren Ty) (Δ Δ' : List Unit) where
---   act : ∀ {x T}, Δ[x]? = some T -> Δ'[r.act x]? = some T
+theorem TypingRen.id Γ : Γ -⟨.id Term, .id Ty⟩> Γ := ⟨λ j => j %simp⟩
 
--- theorem KindingRen.id Δ : KindingRen (.id Ty) Δ Δ := ⟨λ j => j⟩
+theorem TypingRen.comp {Γ Δ Ξ r1 r2 k1 k2} (m1 : Γ -⟨r1, r2⟩> Δ) (m2 : Δ -⟨k1, k2⟩> Ξ)
+  : Γ -⟨r1 >> k1, r2 >> k2⟩> Ξ
+:= ⟨λ {x T} h => m2.act (m1.act h) %simp⟩
 
--- theorem KindingRen.succ Δ : KindingRen (.add Ty 1) Δ (()::Δ) := ⟨λ h => h⟩
+theorem TypingRen.cons {Γ Δ r1 r2 a A} (m : Γ -⟨r1, r2⟩> Δ) (h : Δ[a]? = some A⟨r2⟩)
+  : (A::Γ) -⟨a .: r1, r2⟩> Δ
+:= ⟨λ {x T} h =>
+  match x with
+  | 0 => by simp_all
+  | _ + 1 => m.act h⟩
 
--- theorem KindingRen.lift {Δ Δ' : List Unit} {r : Ren Ty} (h : KindingRen r Δ Δ')
---   : KindingRen r.lift (.unit::Δ) (.unit::Δ')
--- := ⟨λ {x} _ j =>
---     match x with
---     | 0 => j %simp
---     | _ + 1 => h.act j⟩
-
--- theorem Kinding.rename {Δ Δ' A} {r : Ren Ty} (m : KindingRen r Δ Δ') : Δ ⊢ A type -> Δ' ⊢ A⟨r⟩ type
--- | var j => var (m.act j)
--- | nat => nat
--- | arrow j1 j2 => arrow (j1.rename m) (j2.rename m)
--- | all j => all (j.rename $ m.lift)
-
--- structure KindingSubst (σ : Subst Ty) (Δ Δ' : List Unit) where
---   act : ∀ {x : Nat} {T}, Δ[x]? = some T -> Δ' ⊢ σ.act x type
-
--- theorem KindingSubst.id Δ : KindingSubst (.id Ty) Δ Δ := ⟨λ j => .var j⟩
-
--- theorem KindingSubst.cons {Δ Δ' τ A} (j : Δ' ⊢ A type) (mτ : KindingSubst τ Δ Δ')
---   : KindingSubst (su A .: τ) (() :: Δ) Δ'
--- := ⟨λ {x T} h =>
---     match x with
---     | 0 => by simp [j]
---     | _ + 1 => by simp_all; exact mτ.act h⟩
-
--- theorem KindingSubst.lift {Δ Δ' : List Unit} {σ : Subst Ty} (m : KindingSubst σ Δ Δ')
---   : KindingSubst (σ.lift []) (.unit::Δ) (.unit::Δ')
--- := ⟨λ {x} _ j =>
---     match x with
---     | 0 => .var j %simp
---     | _ + 1 => ((m.act j).rename $ .succ Δ') %simp ⟩
-
--- theorem Kinding.subst {Δ Δ' A} {σ : Subst Ty} (m : KindingSubst σ Δ Δ')
---   : Δ ⊢ A type -> Δ' ⊢ A[σ] type
--- | var j => m.act j
--- | nat => nat
--- | arrow j1 j2 => arrow (j1.subst m) (j2.subst m)
--- | all j => all (j.subst $ m.lift)
-
--- theorem Kinding.beta {Δ A B} (j1 : Δ ⊢ B type) (j2 : (()::Δ) ⊢ A type) : Δ ⊢ A[su B .: 𝐬0] type :=
---   j2.subst $ KindingSubst.cons j1 (.id Δ)
-
-structure TypingRen (r : Ren Term) (Γ Γ' : List Ty) where
-  act : ∀ {x T}, Γ[x]? = some T -> Γ'[r.act x]? = some T
-
-notation:35 Γ:35 " -⟨" r "⟩> " Δ:35 => TypingRen r Γ Δ
-
-theorem TypingRen.id Γ : TypingRen (.id Term) Γ Γ := ⟨λ j => j⟩
-
-theorem TypingRen.add Γ A : TypingRen (.add Term A.length) Γ (A ++ Γ) :=
+theorem TypingRen.add Γ A : Γ -⟨.add Term A.length, .id Ty⟩> (A ++ Γ) :=
   ⟨λ j => by simp; rw [List.getElem?_append_right (by lia)]; simp [j]⟩
 
-theorem TypingRen.lift {Γ Γ' r} (m : TypingRen r Γ Γ') (A : List Ty)
-  : TypingRen (r.lift A.length) (A ++ Γ) (A ++ Γ')
+theorem TypingRen.add_ty Γ k : Γ -⟨.id Term, .add Ty k⟩> Γ⟨.add Ty k⟩ := ⟨λ j => by norm_subst [j]⟩
+
+theorem TypingRen.lift {Γ Δ r1 r2} (m : Γ -⟨r1, r2⟩> Δ) (A : List Ty)
+  : (A ++ Γ) -⟨r1.lift A.length, r2⟩> (A⟨r2⟩ ++ Δ)
 := ⟨λ {x} _ j =>
     match x.decLt A.length with
-    | isTrue h =>
-      j %simp [-Ren.lift, Ren.lift_act_lt h, List.getElem?_append_left h]
+    | isTrue h => by
+      have h2 : x < A⟨r2⟩.length := by simp [h]
+      simp [-Ren.lift, Ren.lift_act_lt h, List.getElem?_append_left h2]
+      simp [List.getElem?_append_left h] at j
+      norm_subst [j]
     | isFalse h => by
       replace h : x ≥ A.length := by lia
       rw [Ren.lift_act_ge h]
-      rw [List.getElem?_append_right (by lia)] at *; simp
+      rw [List.getElem?_append_right (by simp [h])] at *; simp
       exact m.act j⟩
 
-theorem TypingRen.shift {Γ Γ' r} k : TypingRen r Γ Γ' -> TypingRen r Γ⟨.add Ty k⟩ Γ'⟨.add Ty k⟩
+theorem TypingRen.lift_ty {Γ Δ r1 r2} k : Γ -⟨r1, r2⟩> Δ -> Γ⟨.add Ty k⟩ -⟨r1, r2.lift k⟩> Δ⟨.add Ty k⟩
 | ⟨act⟩ => ⟨λ {x T} h =>
   have lem := congrArg (λ x => x⟨.sub Ty k⟩) h
   have act := @act x T⟨.sub Ty k⟩ $ lem %simp
-  by norm_subst [act, <-h]⟩
+  by norm_subst [act, <-h]; simp⟩
 
-theorem Typing.rename {Γ Γ' A t} {r2 : Ren Term}
-  (r1 : Ren Ty) (m2 : TypingRen r2 Γ Γ')
-  : Γ ⊢ t : A -> Γ'⟨r1⟩ ⊢ t⟨r2, r1⟩ : A⟨r1⟩
-| var (x := x) j1 => sorry
-  -- have j1 := congr (f₁ := λ t => t⟨r1⟩) rfl $ m2.act j1
-  -- var (j1 %simp) (j2.rename m1)
-| app j1 j2 => app (j1.rename r1 m2) (j2.rename r1 m2)
-| lam (A := A) j1 => lam (j1.rename r1 $ m2.lift [A])
-| tapp j1 e => tapp (j1.rename r1 m2) (by simp [e])
-| tlam j => tlam (j.rename r1.lift (m2.shift 1) %simp)
+theorem Typing.rename {Γ Δ A t r1 r2} (m : Γ -⟨r1, r2⟩> Δ)
+  : Γ ⊢ t : A -> Δ ⊢ t⟨r1, r2⟩ : A⟨r2⟩
+| var (x := x) j1 => .var (m.act j1)
+| app j1 j2 => app (j1.rename m) (j2.rename m)
+| lam (A := A) j1 => lam (j1.rename $ m.lift [A])
+| tapp j1 e => tapp (j1.rename m) (by simp [e])
+| tlam j => tlam (j.rename $ m.lift_ty 1)
 
 structure TypingSubst (σ : Subst Term) (τ : Subst Ty) (Γ Γ' : List Ty) where
   act : ∀ {x} {T : Ty}, Γ[x]? = some T -> Γ'[τ] ⊢ σ.act x : T[τ]
-
 
 notation:35 Γ:35 " -[" σ "," τ "]> " Δ:35 => TypingSubst σ τ Γ Δ
 
@@ -164,20 +115,6 @@ theorem TypingSubst.lift {σ τ Γ Γ' A}
 --   have lem1 := congrArg (λ x => x⟨.sub Ty 1⟩) j
 --   have lem2 := @m.act x T⟨.sub Ty 1⟩ $ lem1 %simp
 --   lem2.rename (.succ Δ') (.id Γ'[τ]) %simp [<-h] ⟩
-
--- theorem Typing.kinded {Δ Γ t A} : Δ&Γ ⊢ t : A -> Δ ⊢ A type
--- | var j1 j2 => j2
--- | app j1 j2 =>
---   match j1.kinded with
---   | .arrow j1' j3 => j3
--- | lam j1 j2 => Kinding.arrow j1 j2.kinded
--- | tapp j1 j2 e =>
---   match j1.kinded with
---   | .all j1' => Kinding.beta j2 j1' |> cast (by simp [e])
--- | tlam j => Kinding.all j.kinded
--- | zero => Kinding.nat
--- | succ j => j.kinded
--- | nrec j1 j2 j3 => j1.kinded
 
 theorem Typing.subst {Γ Γ' A t} {σ : Subst Term} {τ : Subst Ty}
   (mσ : TypingSubst σ τ Γ Γ')
