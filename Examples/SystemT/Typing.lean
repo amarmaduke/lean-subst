@@ -82,7 +82,6 @@ theorem Typing.rename {Γ Δ t A} {r : Ren Term} (m : Γ -⟨r⟩> Δ) : Γ ⊢ 
 | var h => var (m.act h)
 | lam (A := C) t => lam (t.rename (m.lift C))
 | app f a => app (f.rename m) (a.rename m)
-<<<<<<< HEAD
 | unit => unit
 | pair t s => pair (t.rename m) (s.rename m)
 | fst t => fst (t.rename m)
@@ -94,19 +93,6 @@ theorem Typing.rename {Γ Δ t A} {r : Ren Term} (m : Γ -⟨r⟩> Δ) : Γ ⊢ 
 | zero => zero
 | succ t => succ (t.rename m)
 | nrec (s := s') n z s => nrec (n.rename m) (z.rename m) (s.rename ((m.lift A).lift ℕ)) %simp
-=======
-| unit => sorry
-| pair t s => sorry
-| fst t => sorry
-| snd t => sorry
-| absurd t => sorry
-| split t l r => sorry
-| inj1 t => sorry
-| inj2 t => sorry
-| zero => sorry
-| succ t => sorry
-| nrec n z s => sorry
->>>>>>> 22d0b5f (add SystemT example)
 
 structure TypingSubst (σ : Subst Term) (Γ Δ : List Ty) where
   act : ∀ {x : Nat} {T}, Γ[x]? = some T -> Δ ⊢ σ.act x : T
@@ -141,7 +127,6 @@ theorem Typing.subst {Γ Δ t A} {σ : Subst Term}  (m : Γ -[σ]> Δ) : Γ ⊢ 
 | var h => m.act h
 | lam (A := C) t => lam (t.subst (m.lift C))
 | app f a => app (f.subst m) (a.subst m)
-<<<<<<< HEAD
 | unit => unit
 | pair t s => pair (t.subst m) (s.subst m)
 | fst t => fst (t.subst m)
@@ -153,19 +138,6 @@ theorem Typing.subst {Γ Δ t A} {σ : Subst Term}  (m : Γ -[σ]> Δ) : Γ ⊢ 
 | zero => zero
 | succ t => succ (t.subst m)
 | nrec n z s => nrec (n.subst m) (z.subst m) (s.subst ((m.lift A).lift ℕ)) %simp
-=======
-| unit => sorry
-| pair t s => sorry
-| fst t => sorry
-| snd t => sorry
-| absurd t => sorry
-| split t l r => sorry
-| inj1 t => sorry
-| inj2 t => sorry
-| zero => sorry
-| succ t => sorry
-| nrec n z s => sorry
->>>>>>> 22d0b5f (add SystemT example)
 
 theorem Typing.beta {Γ A B b t} (j1 : (A::Γ) ⊢ b : B) (j2 : Γ ⊢ t : A) : Γ ⊢ b[su t .: 𝐬0] : B :=
   Typing.subst
