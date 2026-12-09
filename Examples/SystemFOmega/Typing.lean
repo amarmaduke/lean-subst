@@ -66,4 +66,27 @@ end
 
 notation:60 Δ:60 "&" Γ:60 " ⊢ " t:60 " : " A:60 => Typing Δ Γ t A
 
+structure TypingRen (r1 : Ren Ty) (r2 : Ren Term) (Δ1 Δ2 : List Kind) (Γ1 Γ2 : List Ty) where
+  act_ty : ∀ {x T}, Δ1[x]? = some T -> Δ2[r1.act x]? = some T
+  act : ∀ {x T}, Γ1[x]? = some T -> Γ2[r2.act x]? = some T⟨r1⟩
+
+notation:62 "(" Δ1 "; " Γ1 ")" " -⟨" r1 ", " r2 "⟩>"  "(" Δ2:62 "; " Γ2:62 ")" =>
+  TypingRen r1 r2 Δ1 Δ2 Γ1 Γ2
+
+theorem TypingRen.id Δ Γ : (Δ; Γ) -⟨.id Ty, .id Term⟩> (Δ; Γ) := ⟨λ h => h, λ h => h %simp⟩
+
+theorem TypingRen.comp {Δ1 Δ2 Δ3 Γ1 Γ2 Γ3 r1 r2 k1 k2}
+  (m1 : (Δ1; Γ1) -⟨r1, r2⟩> (Δ2; Γ2)) (m2 : (Δ2; Γ2) -⟨k1, k2⟩> (Δ3; Γ3))
+  : (Δ1; Γ1) -⟨r1 >> k1, r2 >> k2⟩> (Δ3; Γ3)
+:= ⟨λ h => m2.act_ty (m1.act_ty h), λ h => m2.act (m1.act h) %simp⟩
+
+theorem TypingRen.cons {Δ1 Δ2 Γ1 Γ2 r1 r2 a A}
+  (m : (Δ1; Γ1) -⟨r1, r2⟩> (Δ2; Γ2)) (h : Γ2[a]? = some A⟨r1⟩)
+  : (Δ1; A::Γ1) -⟨r1, a .: r2⟩> (Δ2; Γ2)
+:= ⟨m.act_ty, λ {x T} h =>
+  match x with
+  | 0 => by simp_all
+  | _ + 1 => m.act h⟩
+
+
 end SystemFOmega
