@@ -19,7 +19,7 @@ inductive Kinding : List Kind -> Ty -> Kind -> Prop where
 | app {Δ A B f a} :
   Δ ⊢k f : A -:> B ->
   Δ ⊢k a : A ->
-  Δ ⊢k f `• a : B
+  Δ ⊢k f •[A] a : B
 | all {Δ K P} :
   K::Δ ⊢k P : ★ ->
   Δ ⊢k ∀[K] P : ★
@@ -87,6 +87,5 @@ theorem TypingRen.cons {Δ1 Δ2 Γ1 Γ2 r1 r2 a A}
   match x with
   | 0 => by simp_all
   | _ + 1 => m.act h⟩
-
 
 end SystemFOmega

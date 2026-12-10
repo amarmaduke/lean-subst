@@ -6,6 +6,7 @@ namespace SystemFOmega
 inductive Kind where
 | base : Kind
 | arrow : Kind -> Kind -> Kind
+deriving DecidableEq
 
 notation "★" => Kind.base
 infixr:64 " -:> " => Kind.arrow
@@ -15,13 +16,14 @@ inductive Ty where
 | arrow : Ty -> Ty -> Ty
 | all : Kind -> Ty -> Ty
 | lam : Kind -> Ty -> Ty
-| app : Ty -> Ty -> Ty
+| app : Kind -> Ty -> Ty -> Ty
 
 prefix:max "t#" => Ty.var
 infixr:64 " -:> " => Ty.arrow
 notation "∀[" K "] " P:65 => Ty.all K P
 notation "λ[" K "]" t => Ty.lam K t
-notation f " `• " a => Ty.app f a
+notation f " •[" K "] " a => Ty.app K f a
+notation f " `• " a => Ty.app Kind.base f a
 
 #leansubst var Ty.var
 #leansubst bind Ty at pos 1 in Ty.all

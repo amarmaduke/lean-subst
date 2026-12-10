@@ -53,4 +53,34 @@ mutual
     SnRed S2 Δ Γ P' (f •[A]) (f' •[A])
 end
 
+@[simp]
+abbrev SemFam : Kind -> Type
+| ★ => SemSet
+| A -:> B => SemFam A -> SemFam B
+
+@[simp]
+def SemFam.empty : (K : Kind) -> SemFam K
+| ★ => λ _ _ _ _ => False
+| _ -:> B => λ _ => empty B
+
+def ξcons {K : Kind} (x : SemFam K) (ξ : Nat -> (K : Kind) -> SemFam K) : Nat -> (K : Kind) -> SemFam K
+| 0, K' => if e : K = K' then x %simp [e] else .empty K'
+| n + 1, K => ξ n K
+
+infixl:70 " .: " => ξcons
+
+def LR (ξ : Nat -> (K : Kind) -> SemFam K) : Ty -> (K : Kind) -> SemFam K
+| t#x, K => ξ x K
+| λ[_] B, _ -:> Bk => λ F => LR (F .: ξ) B Bk
+| F •[Ak] A, Bk => LR ξ F (Ak -:> Bk) $ LR ξ A Ak
+| A -:> B, ★ => λ Δ Γ T t =>
+  match T, t with
+  | A' -:> B', λ[_] t => sorry
+  | _, _ => False
+  --∀ (a : Action Term), SnNor (LR ξ A ★) Δ Γ
+| ∀[K] P, ★ => sorry
+| _, K => SemFam.empty K
+
+
+
 end SystemFOmega

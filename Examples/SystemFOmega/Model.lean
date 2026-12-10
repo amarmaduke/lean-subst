@@ -4,23 +4,39 @@ open LeanSubst
 namespace SystemFOmega
 
 universe u u1 u2 u3
-variable {D : Kind -> Sort u1}
-
-class Model (D : Kind -> Sort u) where
-  Arrow : D ★ -> D ★ -> D ★
-  All : ((k : Kind) ×' D k -> D ★) -> D ★
-  Lambda {A B} : D A -> D B -> D (A -:> B)
+variable {D : Sort u}
 
 @[simp]
-def Model.int_ty [Model D] (ξ : Nat -> (k : Kind) -> D k) : Ty -> (k : Kind) -> D k
-| t#x => ξ x
-| f `• a =>
-  have f' := int_ty ξ f
-  have a' := int_ty ξ a
-  sorry
-| λ[A] t => sorry
-| A -:> B => sorry
-| ∀[K] P => sorry
+abbrev Kind.Fn (D : Sort u) : Kind -> Sort u
+| ★ => D
+| A -:> B => A.Fn D -> B.Fn D
+
+@[simp]
+def Kind.Fn.empty (d : D) : (K : Kind) -> K.Fn D
+| ★ => d
+| _ -:> B => λ _ => Fn.empty d B
+
+class Model (D : Sort u) where
+  Arrow : D -> D -> D
+  All : (D -> D) -> D
+  Empty : D
+
+section
+set_option quotPrecheck false in
+set_option hygiene false in
+local notation "⟦ " t " : " K " ⟧ " ξ:100 => Model.int_ty ξ t K
+
+@[simp]
+def Model.int_ty [Model D] (ξ : Nat -> (K : Kind) -> K.Fn D) : Ty -> (K : Kind) -> K.Fn D
+| t#x, K => ξ x K
+| f •[A] a, B => ⟦f : A -:> B⟧ ξ $ ⟦a : A⟧ ξ
+| λ[A] t, Ak -:> Bk => sorry
+| A -:> B, ★ => Arrow (⟦A : ★⟧ ξ) (⟦B : ★⟧ ξ)
+| ∀[K] P, ★ => sorry
+| _, K => Kind.Fn.empty Empty K
+end
+
+notation "⟦ " t " : " K " ⟧ " ξ:100 => Model.int_ty ξ t K
 
 
 end SystemFOmega
