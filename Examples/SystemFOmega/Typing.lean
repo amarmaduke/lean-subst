@@ -59,7 +59,7 @@ inductive Typing : List Kind -> List Ty -> Term -> Ty -> Prop where
   Δ & Γ ⊢ f •[a] : P'
 | conv {Δ Γ K A B t} :
   Δ & Γ ⊢ t : A ->
-  A =t= B ->
+  A =β= B ->
   Δ ⊢k B : K ->
   Δ & Γ ⊢ t : B
 end
@@ -70,7 +70,7 @@ structure TypingRen (r1 : Ren Ty) (r2 : Ren Term) (Δ1 Δ2 : List Kind) (Γ1 Γ2
   act_ty : ∀ {x T}, Δ1[x]? = some T -> Δ2[r1.act x]? = some T
   act : ∀ {x T}, Γ1[x]? = some T -> Γ2[r2.act x]? = some T⟨r1⟩
 
-notation:62 "(" Δ1 "; " Γ1 ")" " -⟨" r1 ", " r2 "⟩>"  "(" Δ2:62 "; " Γ2:62 ")" =>
+notation:62 "(" Δ1 "; " Γ1 ")" " -⟨" r1 ", " r2 "⟩> "  "(" Δ2:62 "; " Γ2:62 ")" =>
   TypingRen r1 r2 Δ1 Δ2 Γ1 Γ2
 
 theorem TypingRen.id Δ Γ : (Δ; Γ) -⟨.id Ty, .id Term⟩> (Δ; Γ) := ⟨λ h => h, λ h => h %simp⟩
