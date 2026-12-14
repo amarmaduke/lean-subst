@@ -245,8 +245,7 @@ theorem Typing.fundamental {Γ t A} : Γ ⊢ t : A -> Γ ⊨ t : A
 | var x, σ, Δ, mσ => mσ.act x
 | lam (A := A') (B := B) (t := t) tj, σ, Δ, mσ =>
   have lem : Kripke (𝒱 (A' -:> B)) Δ (A' -:> B) (λ[A'] t)[σ] := λ {r Ξ} mr {a} aj =>
-    have tj' := ⟦tj⟧ (.su aj $ mσ.comp mr)
-    by simp; norm_subst; exact tj'
+    ⟦tj⟧ (.su aj $ mσ.comp mr) %norm_subst %simp
   .lam lem (⟦tj⟧ $ mσ.lift A')
 | app f a, σ, Δ, mσ => ℰ.app rfl rfl (⟦a⟧ mσ) (⟦f⟧ mσ)
 | unit, σ, Δ, mσ => .unit
@@ -258,7 +257,7 @@ theorem Typing.fundamental {Γ t A} : Γ ⊢ t : A -> Γ ⊨ t : A
   have lem1 {x} {jx : ℰ Δ A' x} : ℰ Δ A l[σ.lift][su x .: .id Term] := (⟦lj⟧ $ mσ.su jx) %simp
   have lem2 {x} {jx : ℰ Δ B x}  : ℰ Δ A r[σ.lift][su x .: .id Term] := (⟦rj⟧ $ mσ.su jx) %simp
   ℰ.split rfl rfl (⟦lj⟧ $ mσ.lift A') (⟦rj⟧ $ mσ.lift B) (λ {x} => @lem1 x) (λ {x} => @lem2 x) (⟦t⟧ mσ)
-| inj1 t, σ, Δ, mσ => .inj1 (λ w => ⟦t⟧ (mσ.comp w) %simp) (⟦t⟧ (mσ))
+| inj1 t, σ, Δ, mσ => .inj1 (λ w => ⟦t⟧ (mσ.comp w) %simp) (⟦t⟧ mσ)
 | inj2 t, σ, Δ, mσ => .inj2 (λ w => ⟦t⟧ (mσ.comp w) %simp) (⟦t⟧ mσ)
 | zero, σ, Δ, mσ => .zero
 | succ t, σ, Δ, mσ => .succ (⟦t⟧ mσ)

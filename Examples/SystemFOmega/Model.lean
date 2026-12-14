@@ -1,4 +1,5 @@
 import Examples.SystemFOmega.Typing
+import Examples.SystemFOmega.Kinding
 open LeanSubst
 
 namespace SystemFOmega
@@ -29,26 +30,31 @@ class Model (D : Sort u) [Inhabited D] where
 section
 set_option quotPrecheck false in
 set_option hygiene false in
-local notation "⟦ " t " : " K " ⟧ " ξ:100 => Model.int_ty ξ t K
+local notation "⟦ " Δ " ⊢m " t " : " K " ⟧ " ξ:100 => Model.int_ty Δ ξ t K
 
 @[simp]
-def Model.int_ty [Inhabited D] [Model D] (ξ : Nat -> (K : Kind) -> K.Fn D) : Ty -> (K : Kind) -> K.Fn D
+def Model.int_ty [Inhabited D] [Model D] (Δ : List Kind) (ξ : Nat -> (K : Kind) -> K.Fn D)
+  : Ty -> (K : Kind) -> K.Fn D
 | t#x, K => ξ x K
-| f •[A] a, B => ⟦f : A -:> B⟧ ξ $ ⟦a : A⟧ ξ
-| λ[_] t, A -:> B => λ F => ⟦t : B⟧ (A.point F .: ξ)
-| A -:> B, ★ => Arrow (⟦A : ★⟧ ξ) (⟦B : ★⟧ ξ)
-| ∀[K] P, ★ => All K (λ d => ⟦P : ★⟧ (K.point d .: ξ))
+| f `• a, B =>
+  match infer Δ a with
+  | some A => ⟦Δ ⊢m f : A -:> B⟧ ξ $ ⟦Δ ⊢m a : A⟧ ξ
+  | none => Kind.Fn.default B
+| λ[_] t, A -:> B => λ a => ⟦A::Δ ⊢m t : B⟧ (A.point a .: ξ)
+| A -:> B, ★ => Arrow (⟦Δ ⊢m A : ★⟧ ξ) (⟦Δ ⊢m B : ★⟧ ξ)
+| ∀[K] P, ★ => All K (λ d => ⟦K::Δ ⊢m P : ★⟧ (K.point d .: ξ))
 | _, K => Kind.Fn.default K
 end
 
-notation "⟦ " t " : " K " ⟧ " ξ:100 => Model.int_ty ξ t K
+notation "⟦ " Δ " ⊢m " t " : " K " ⟧ " ξ:100 => Model.int_ty Δ ξ t K
 
 @[simp]
-def Model.int_subst [Inhabited D] [Model D] (ξ : Nat -> (K : Kind) -> K.Fn D) (σ : Subst Ty)
+def Model.int_subst [Inhabited D] [Model D]
+  (Δ : List Kind) (ξ : Nat -> (K : Kind) -> K.Fn D) (σ : Subst Ty)
   : Nat -> (K : Kind) -> K.Fn D
-| i, K => ⟦σ.act i : K⟧ ξ
+| i, K => ⟦Δ ⊢m σ.act i : K⟧ ξ
 
-notation "⟦ " σ " ⟧ " ξ:100 => Model.int_subst ξ σ
+notation "⟦ " Δ " ⊢m " σ " ⟧ " ξ:100 => Model.int_subst Δ ξ σ
 
 theorem Model.rename [Inhabited D] [Model D] {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (r : Ren Ty)
   : {A : Ty} -> ⟦ A⟨r⟩ : K ⟧ ξ = ⟦ A : K ⟧ (ξ ∘ r.act)
