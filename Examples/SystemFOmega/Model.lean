@@ -56,27 +56,46 @@ def Model.int_subst [Inhabited D] [Model D]
 
 notation "⟦ " Δ " ⊢m " σ " ⟧ " ξ:100 => Model.int_subst Δ ξ σ
 
-theorem Model.rename [Inhabited D] [Model D] {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (r : Ren Ty)
-  : {A : Ty} -> ⟦ A⟨r⟩ : K ⟧ ξ = ⟦ A : K ⟧ (ξ ∘ r.act)
-:= sorry
+theorem Model.rename [Inhabited D] [Model D]
+  {Δ1 Δ2 r} {ξ : Nat -> (K : Kind) -> K.Fn D} (m : Δ1 -⟨r⟩> Δ2)
+  : ∀ {A K}, ⟦ Δ2 ⊢m A⟨r⟩ : K ⟧ ξ = ⟦ Δ1 ⊢m A : K ⟧ (ξ ∘ r.act)
+| t#x, K => by simp
+| λ[_] t, A -:> B => by simp; sorry
+| λ[_] _, ★ => rfl
+| f `• a, B => by simp; sorry
+| A -:> B, ★ => by simp [rename (A := A) m, rename (A := B) m]
+| _ -:> _, _ -:> _ => rfl
+| ∀[K] P, ★ => sorry
+| ∀[_] P, _ -:> _ => rfl
 
-@[simp]
-theorem Model.weaken [Inhabited D] [Model D]
-  {A : Ty} {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (d : (K : Kind) → Kind.Fn D K)
-  : ⟦ A⟨.add Ty 1⟩ : K ⟧ (d .: ξ) = ⟦ A : K ⟧ ξ
-:= rename (.add Ty 1)
+-- @[simp]
+-- theorem Model.weaken [Inhabited D] [Model D]
+--   {A : Ty} {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (d : (K : Kind) → Kind.Fn D K)
+--   : ⟦ A⟨.add Ty 1⟩ : K ⟧ (d .: ξ) = ⟦ A : K ⟧ ξ
+-- := rename (.add Ty 1)
 
-theorem Model.subst [Inhabited D] [Model D] {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (σ : Subst Ty)
-  : {A : Ty} -> ⟦ A[σ] : K ⟧ ξ = ⟦ A : K ⟧ (⟦ σ ⟧ ξ)
-:= sorry
+-- theorem Model.subst [Inhabited D] [Model D] {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (σ : Subst Ty)
+--   : {A : Ty} -> ⟦ A[σ] : K ⟧ ξ = ⟦ A : K ⟧ (⟦ σ ⟧ ξ)
+-- := sorry
 
-@[simp]
-theorem Model.beta [Inhabited D] [Model D] {A B : Ty} {K} {ξ : Nat -> (K : Kind) -> K.Fn D}
-  : ⟦ A[su B .: .id Ty] : K ⟧ ξ = ⟦ A : K ⟧ (K.point (⟦ B : K ⟧ ξ) .: ξ)
-:= by
-  sorry
+-- @[simp]
+-- theorem Model.beta [Inhabited D] [Model D] {A B : Ty} {K} {ξ : Nat -> (K : Kind) -> K.Fn D}
+--   : ⟦ A[su B .: .id Ty] : K ⟧ ξ = ⟦ A : K ⟧ (K.point (⟦ B : K ⟧ ξ) .: ξ)
+-- := by
+--   sorry
   -- rw [subst (su B .: .id Ty)]; congr
   -- funext; case _ i =>
   -- cases i <;> simp
+
+theorem Model.conv [Inhabited D] [Model D] {Δ K A B} {ξ : Nat -> (K : Kind) -> K.Fn D}
+  : Δ ⊢ A ≡ B : K -> ⟦Δ ⊢m A : K⟧ ξ = ⟦Δ ⊢m B : K⟧ ξ
+| .refl j => rfl
+| .sym j => by simp [conv j]
+| .trans j1 j2 => by simp [conv j1, conv j2]
+| .lam_congr j => by simp [conv j]
+| .app_congr j1 j2 => sorry
+| .all_congr j => by simp [conv j]
+| .arrow_congr j1 j2 => by simp [conv j1, conv j2]
+| .beta j1 j2 e => by simp [e]; sorry
 
 end SystemFOmega

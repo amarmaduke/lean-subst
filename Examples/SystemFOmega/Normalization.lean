@@ -12,13 +12,7 @@ instance : Inhabited SemSet where
   default := λ _ _ _ _ => True
 
 def Kripke (S : SemSet) : SemSet
-| Δ1, Γ1, A, t => ∀ {r1 r2 Δ2 Γ2 B},
-  (Δ1; Γ1) -⟨r1, r2⟩> (Δ2; Γ2) ->
-  B =β= A ->
-  S Δ2 Γ2 B⟨r1⟩ t⟨r2, r1⟩
-
-def Kripke.conv (e : A =β= B) (j : Kripke S Δ Γ A t) : Kripke S Δ Γ B t :=
-  λ m cv => j m sorry
+| Δ1, Γ1, A, t => ∀ {r1 r2 Δ2 Γ2}, (Δ1; Γ1) -⟨r1, r2⟩> (Δ2; Γ2) -> S Δ2 Γ2 A⟨r1⟩ t⟨r2, r1⟩
 
 mutual
   inductive SnNor : SemSet -> SemSet
@@ -35,6 +29,10 @@ mutual
     SnRed S Δ Γ A t t' ->
     SnNor S Δ Γ A t' ->
     SnNor S Δ Γ A t
+  | conv {S Δ Γ A B t} :
+    Δ ⊢ A ≡ B : ★ ->
+    SnNor S Δ Γ A t ->
+    SnNor S Δ Γ B t
 
   inductive SnNeu : SemSet -> SemSet
   | var {S Δ Γ A x} :
@@ -84,30 +82,30 @@ mutual
   := sorry
 end
 
-mutual
-  theorem SnNor.conv {S Δ Γ A B t} (e : A =β= B) : SnNor S Δ Γ A t -> SnNor S Δ Γ B t
-  | .lam (S2 := S2) (A := U) (B := V) (A' := A') (t := t) j1 j2 =>
-    have ⟨U', V', e1, e2, e3⟩ := Ty.Conv.arrow_inv e
-    have e4 : U -:> V =β= U' -:> V' := sorry
-    --have lem := j1.conv e4
-    have lem := @SnNor.lam S S2 Δ Γ U' A' V' t (j1.conv e4) sorry
-    lem %simp [e1]
-  | .tlam j1 j2 => sorry --.tlam j1 (j2.conv e)
-  | .neu j => .neu $ j.conv e
-  | .red j1 j2 => .red (j1.conv e) (j2.conv e)
+-- mutual
+--   theorem SnNor.conv {S Δ Γ A B t} (e : A =β= B) : SnNor S Δ Γ A t -> SnNor S Δ Γ B t
+--   | .lam (S2 := S2) (A := U) (B := V) (A' := A') (t := t) j1 j2 =>
+--     have ⟨U', V', e1, e2, e3⟩ := Ty.Conv.arrow_inv e
+--     have e4 : U -:> V =β= U' -:> V' := sorry
+--     --have lem := j1.conv e4
+--     have lem := @SnNor.lam S S2 Δ Γ U' A' V' t (j1.conv e4) sorry
+--     lem %simp [e1]
+--   | .tlam j1 j2 => sorry --.tlam j1 (j2.conv e)
+--   | .neu j => .neu $ j.conv e
+--   | .red j1 j2 => .red (j1.conv e) (j2.conv e)
 
-  theorem SnNeu.conv {S Δ Γ A B t} (e : A =β= B) : SnNeu S Δ Γ A t -> SnNeu S Δ Γ B t
-  | .var h => sorry
-  | .app j1 j2 => sorry
-  | .tapp j e => sorry
+--   theorem SnNeu.conv {S Δ Γ A B t} (e : A =β= B) : SnNeu S Δ Γ A t -> SnNeu S Δ Γ B t
+--   | .var h => sorry
+--   | .app j1 j2 => sorry
+--   | .tapp j e => sorry
 
-  theorem SnRed.conv {S Δ Γ A B t t'} (e : A =β= B)
-    : SnRed S Δ Γ A t t' -> SnRed S Δ Γ B t t'
-  | .beta j => .beta $ j.conv $ .refl
-  | .tbeta => .tbeta
-  | .step_app j => sorry --.step_app $ j.conv sorry
-  | .step_tapp j e' => sorry --.step_tapp (j.conv e) e'
-end
+--   theorem SnRed.conv {S Δ Γ A B t t'} (e : A =β= B)
+--     : SnRed S Δ Γ A t t' -> SnRed S Δ Γ B t t'
+--   | .beta j => .beta $ j.conv $ .refl
+--   | .tbeta => .tbeta
+--   | .step_app j => sorry --.step_app $ j.conv sorry
+--   | .step_tapp j e' => sorry --.step_tapp (j.conv e) e'
+-- end
 
 @[simp]
 instance : Model SemSet where
@@ -124,20 +122,20 @@ structure SemSubst
   (Δ1 Δ2 : List Kind) (Γ1 Γ2 : List Ty)
   (ξ : Nat -> SemFam) (σ : Subst Term) (τ : Subst Ty)
 where
-  act_ty : ∀ {i} {K : Kind}, Δ1[i]? = some K -> Δ2 ⊢k τ.act i : K
-  act : ∀ {i} {T : Ty}, Γ1[i]? = some T -> Δ1 ⊢k T : ★ -> SnNor (⟦T : ★⟧ ξ) Δ2 Γ2 T[τ] (σ.act i)
+  act_ty : ∀ {i} {K : Kind}, Δ1[i]? = some K -> Δ2 ⊢ τ.act i : K
+  act : ∀ {i} {T : Ty}, Γ1[i]? = some T -> Δ1 ⊢ T : ★ -> SnNor (⟦Δ1 ⊢m T : ★⟧ ξ) Δ2 Γ2 T[τ] (σ.act i)
 
 notation:62 "(" Δ1 "; " Γ1 ")" " -⟦" τ ", " σ "; " ξ "⟧> "  "(" Δ2:62 "; " Γ2:62 ")" =>
   SemSubst Δ1 Δ2 Γ1 Γ2 ξ σ τ
 
 @[simp]
 def SemTyping (Δ : List Kind) (Γ : List Ty) (t : Term) (A : Ty) :=
-  ∀ {σ τ ξ Δ' Γ'}, (Δ; Γ) -⟦τ,σ;ξ⟧> (Δ';Γ') -> SnNor (⟦A : ★⟧ ξ) Δ' Γ' A[τ] t[σ, τ]
+  ∀ {σ τ ξ Δ' Γ'}, (Δ; Γ) -⟦τ,σ;ξ⟧> (Δ';Γ') -> SnNor (⟦Δ ⊢m A : ★⟧ ξ) Δ' Γ' A[τ] t[σ, τ]
 
 notation:60 Δ:60 "&" Γ:60 " ⊨ " t:60 " : " A:60 => SemTyping Δ Γ t A
 
 theorem SemSubst.cons {ξ σ} {τ : Subst Ty} A (a : Action Term)
-  (h : SnNor (⟦ A : ★ ⟧ ξ) Δ2 Γ2 A[τ] a) (m : (Δ1; Γ1) -⟦τ, σ; ξ⟧> (Δ2; Γ2))
+  (h : SnNor (⟦Δ1 ⊢m A : ★ ⟧ ξ) Δ2 Γ2 A[τ] a) (m : (Δ1; Γ1) -⟦τ, σ; ξ⟧> (Δ2; Γ2))
   : (Δ1; A::Γ1) -⟦τ, a .: σ; ξ⟧> (Δ2; Γ2)
 := sorry
 
@@ -157,18 +155,19 @@ theorem SemSubst.rename {Δ1 Δ2 Δ3 Γ1 Γ2 Γ3 σ τ ξ r1 r2}
 theorem Typing.fundamental {Δ Γ t A} : Δ&Γ ⊢ t : A -> Δ&Γ ⊨ t : A
 | var j1 j2, σ, ξ, Δ', Γ', τ, m => m.act j1 j2
 | lam (A := A') (B := B) (t := t) j1 j2, σ, τ, ξ, Δ', Γ', m =>
-  have lem : Kripke (⟦A' -:> B : ★⟧ ξ) Δ' Γ' (A' -:> B)[τ] (λ[A'] t)[σ, τ] := λ {r1 r2 Δ'' Γ'' D} mr cv =>
-    have ⟨U, V, e1, e2, e3⟩ := Ty.Conv.arrow_inv (cv.sym)
+  have lem : Kripke (⟦Δ ⊢m A' -:> B : ★⟧ ξ) Δ' Γ' (A' -:> B)[τ] (λ[A'] t)[σ, τ] := λ {r1 r2 Δ'' Γ''} mr =>
+    --have ⟨U, V, e1, e2, e3⟩ := Ty.Conv.arrow_inv (cv.sym)
     --have lem1 := j2.fundamental ((m.rename mr).cons A' C (c %simp))
     by {
-      subst e1; simp [Model.Arrow]
-      intro a h1
-      have lem0 : U⟨r1⟩ =β= A'[τ >> ·⟨r1⟩] := sorry
-      have lem2 := h1.conv lem0
-      have lem1 := j2.fundamental ((m.rename mr).cons A' a lem2)
-      have lem3 : V⟨r1⟩ =β= B[τ >> ·⟨r1⟩] := sorry
-      apply SnNor.conv lem3.sym
-      norm_subst; simp; apply lem1
+      sorry
+      -- subst e1; simp [Model.Arrow]
+      -- intro a h1
+      -- have lem0 : U⟨r1⟩ =β= A'[τ >> ·⟨r1⟩] := sorry
+      -- have lem2 := h1.conv lem0
+      -- have lem1 := j2.fundamental ((m.rename mr).cons A' a lem2)
+      -- have lem3 : V⟨r1⟩ =β= B[τ >> ·⟨r1⟩] := sorry
+      -- apply SnNor.conv lem3.sym
+      -- norm_subst; simp; apply lem1
     }
   .lam lem (j2.fundamental (m.lift A') %simp)
 | app j1 j2, σ, τ, ξ, Δ', Γ', m => sorry --SnNor.app rfl rfl (j2.fundamental m) (j1.fundamental m)
@@ -180,25 +179,29 @@ theorem Typing.fundamental {Δ Γ t A} : Δ&Γ ⊢ t : A -> Δ&Γ ⊨ t : A
 | tapp j1 j2 e, σ, τ, ξ, Δ', Γ', m =>
   sorry
   --SnNor.tapp C C[τ] rfl rfl (j.fundamental m) %simp [e]
-| conv j1 e j2, σ, τ, ξ, Δ', Γ', m =>
+| conv j1 j2, σ, τ, ξ, Δ', Γ', m =>
   have j1' := j1.fundamental m
   sorry
 
 mutual
-  theorem SnNor.consistency {S Δ Γ T t x} (e1 : Γ = []) (e2 : T = t#x) : ¬ SnNor S Δ Γ T t
-  | .lam j1 j2 => by injection e2
+  theorem SnNor.consistency {S Δ Γ T t x} (e1 : Γ = []) (e2 : Δ ⊢ T ≡ t#x : ★) : ¬ SnNor S Δ Γ T t
+  | .lam j1 j2 => by sorry
+  | .tlam j1 j2 => sorry
   | .neu j => j.consistency e1
   | .red j1 j2 => j2.consistency e1 e2
+  | .conv j1 j2 => j2.consistency e1 (j1.trans e2)
 
   theorem SnNeu.consistency {S Δ Γ T t} (e : Γ = []) : ¬ SnNeu S Δ Γ T t
   | .var j => by simp_all
   | .app j _ | .tapp j _ => j.consistency e
 end
 
-theorem SnNor.consistency_all {S Δ Γ T t} (e1 : Γ = []) (e2 : T = ∀[★] t#0) : ¬ SnNor S Δ Γ T t
-| .tlam j1 j2 => j2.consistency (x := 0) (by simp [e1]) (by injection e2)
+theorem SnNor.consistency_all {S Δ Γ T t} (e1 : Γ = []) (e2 : Δ ⊢ T ≡ ∀[★] t#0 : ★) : ¬ SnNor S Δ Γ T t
+| .lam j1 j2 => sorry
+| .tlam j1 j2 => j2.consistency (x := 0) (by simp [e1]) (by sorry)
 | .neu j => j.consistency e1
 | .red j1 j2 => j2.consistency_all e1 e2
+| .conv j1 j2 => j2.consistency_all e1 (j1.trans e2)
 
 -- theorem Typing.consistency {Δ t} : ¬ (Δ&[] ⊢ t : ∀[★] t#0) :=
 --   --have ξ : Nat -> SemFam := λ _ _ _ _ _ => sorry

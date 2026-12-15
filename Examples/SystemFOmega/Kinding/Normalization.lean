@@ -6,9 +6,6 @@ namespace SystemFOmega.Kinding
 def SemSet := Ty -> Prop
 def SemRel := Ty -> Ty -> Prop
 
-instance : Inhabited SemSet where
-  default := λ _ => True
-
 def Kripke (S : SemSet) : SemSet
 | t => ∀ (r : Ren Ty), S t⟨r⟩
 

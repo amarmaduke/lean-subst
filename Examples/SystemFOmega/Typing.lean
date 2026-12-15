@@ -32,12 +32,16 @@ inductive Kinding : List Kind -> Ty -> Kind -> Prop where
   Δ ⊢ A -:> B : ★
 
 inductive TypingConv : List Kind -> Ty -> Ty -> Kind -> Prop where
+| refl {Δ K A} :
+  Δ ⊢ A : K ->
+  Δ ⊢ A ≡ A : K
 | sym {Δ A B K} :
   Δ ⊢ B ≡ A : K ->
   Δ ⊢ A ≡ B : K
-| var {Δ K x} :
-  Δ[x]? = some K ->
-  Δ ⊢ t#x ≡ t#x : K
+| trans {Δ K A B C} :
+  Δ ⊢ A ≡ B : K ->
+  Δ ⊢ B ≡ C : K ->
+  Δ ⊢ A ≡ C : K
 | lam_congr {Δ A B t1 t2} :
   A::Δ ⊢ t1 ≡ t2 : B ->
   Δ ⊢ λ[A] t1 ≡ λ[A] t2 : A -:> B
@@ -52,10 +56,11 @@ inductive TypingConv : List Kind -> Ty -> Ty -> Kind -> Prop where
   Δ ⊢ A1 ≡ A2 : ★ ->
   Δ ⊢ B1 ≡ B2 : ★ ->
   Δ ⊢ A1 -:> B1 ≡ A2 -:> B2 : ★
-| beta {Δ A B b1 b2 a1 a2}:
-  A::Δ ⊢ b1 ≡ b2 : B ->
-  Δ ⊢ a1 ≡ a2 : A ->
-  Δ ⊢ (λ[A] b1) `• a1 ≡ b2[su a2 .: 𝐬0] : B
+| beta {Δ A B} {b a t : Ty} :
+  A::Δ ⊢ b : B ->
+  Δ ⊢ a : A ->
+  t = b[su a .: 𝐬0] ->
+  Δ ⊢ (λ[A] b) `• a ≡ t : B
 -- | eta {Δ A B b t} :
 --   A::Δ ⊢ b ≡ t⟨.add Ty 1⟩ `• t#0 : B ->
 --   Δ ⊢ λ[A] b ≡ t : A -:> B
@@ -81,9 +86,9 @@ inductive Typing : List Kind -> List Ty -> Term -> Ty -> Prop where
   Δ ⊢ a : K ->
   P' = P[su a .: 𝐬0] ->
   Δ & Γ ⊢ f •[a] : P'
-| conv {Δ Γ K A B t} :
+| conv {Δ Γ A B t} :
   Δ & Γ ⊢ t : A ->
-  Δ ⊢ A ≡ B : K ->
+  Δ ⊢ A ≡ B : ★ ->
   Δ & Γ ⊢ t : B
 end
 
