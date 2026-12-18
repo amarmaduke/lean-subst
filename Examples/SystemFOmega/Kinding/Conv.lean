@@ -1,8 +1,10 @@
 import Examples.SystemFOmega.Typing
+import Examples.SystemFOmega.Kinding.Normalization
 import Examples.SystemFOmega.Kinding.Par
 open LeanSubst
 
 namespace SystemFOmega
+
 
 theorem Kinding.conv {Δ A K} : Δ ⊢ A : K -> Δ ⊢ A ≡ A : K
 | var j => .refl (.var j)

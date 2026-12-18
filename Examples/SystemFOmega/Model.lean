@@ -25,7 +25,7 @@ def Kind.point [Inhabited D] {Q : Kind} (x : Q.Fn D) : (K : Kind) -> K.Fn D := �
 
 class Model (D : Sort u) [Inhabited D] where
   Arrow : D -> D -> D
-  All : (K : Kind) -> (K.Fn D -> D) -> D
+  All : (((K : Kind) -> K.Fn D) -> D) -> D
 
 section
 set_option quotPrecheck false in
@@ -40,9 +40,9 @@ def Model.int_ty [Inhabited D] [Model D] (Δ : List Kind) (ξ : Nat -> (K : Kind
   match infer Δ a with
   | some A => ⟦Δ ⊢m f : A -:> B⟧ ξ $ ⟦Δ ⊢m a : A⟧ ξ
   | none => Kind.Fn.default B
-| λ[_] t, A -:> B => λ a => ⟦A::Δ ⊢m t : B⟧ (A.point a .: ξ)
+| λ[_] t, A -:> B => λ a => ⟦A::Δ ⊢m t : B⟧ (Kind.point a .: ξ)
 | A -:> B, ★ => Arrow (⟦Δ ⊢m A : ★⟧ ξ) (⟦Δ ⊢m B : ★⟧ ξ)
-| ∀[K] P, ★ => All K (λ d => ⟦K::Δ ⊢m P : ★⟧ (K.point d .: ξ))
+| ∀[K] P, ★ => All (λ d => ⟦K::Δ ⊢m P : ★⟧ (d .: ξ))
 | _, K => Kind.Fn.default K
 end
 
@@ -68,24 +68,33 @@ theorem Model.rename [Inhabited D] [Model D]
 | ∀[K] P, ★ => sorry
 | ∀[_] P, _ -:> _ => rfl
 
--- @[simp]
--- theorem Model.weaken [Inhabited D] [Model D]
---   {A : Ty} {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (d : (K : Kind) → Kind.Fn D K)
---   : ⟦ A⟨.add Ty 1⟩ : K ⟧ (d .: ξ) = ⟦ A : K ⟧ ξ
--- := rename (.add Ty 1)
+@[simp]
+theorem Model.weaken [Inhabited D] [Model D]
+  {A : Ty} {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (d : (K : Kind) → Kind.Fn D K)
+  : ⟦ K'::Δ ⊢m A⟨.add Ty 1⟩ : K ⟧ (d .: ξ) = ⟦ Δ ⊢m A : K ⟧ ξ
+:= rename (.succ Δ K')
 
--- theorem Model.subst [Inhabited D] [Model D] {K} {ξ : Nat -> (K : Kind) -> K.Fn D} (σ : Subst Ty)
---   : {A : Ty} -> ⟦ A[σ] : K ⟧ ξ = ⟦ A : K ⟧ (⟦ σ ⟧ ξ)
--- := sorry
+theorem Model.subst [Inhabited D] [Model D]
+  {Δ1 Δ2 σ} {ξ : Nat -> (K : Kind) -> K.Fn D} (m : Δ1 -[σ]> Δ2)
+  : ∀ {A K}, ⟦ Δ2 ⊢m A[σ] : K ⟧ ξ = ⟦ Δ1 ⊢m A : K ⟧ (⟦Δ2 ⊢m σ⟧ ξ)
+| t#x, K => by simp
+| λ[_] t, A -:> B => by simp; sorry
+| λ[_] _, ★ => rfl
+| f `• a, B => by simp; sorry
+| A -:> B, ★ => by simp [subst (A := A) m, subst (A := B) m]
+| _ -:> _, _ -:> _ => rfl
+| ∀[K] P, ★ => sorry
+| ∀[_] P, _ -:> _ => rfl
 
--- @[simp]
--- theorem Model.beta [Inhabited D] [Model D] {A B : Ty} {K} {ξ : Nat -> (K : Kind) -> K.Fn D}
---   : ⟦ A[su B .: .id Ty] : K ⟧ ξ = ⟦ A : K ⟧ (K.point (⟦ B : K ⟧ ξ) .: ξ)
--- := by
---   sorry
-  -- rw [subst (su B .: .id Ty)]; congr
-  -- funext; case _ i =>
-  -- cases i <;> simp
+@[simp]
+theorem Model.beta [Inhabited D] [Model D]
+  {Δ} {A B : Ty} {K K'} {ξ : Nat -> (K : Kind) -> K.Fn D} (j : Δ ⊢ B : K')
+  : ⟦ Δ ⊢m A[su B .: .id Ty] : K ⟧ ξ = ⟦ K'::Δ ⊢m A : K ⟧ ((⟦Δ ⊢m B : · ⟧ ξ) .: ξ)
+:=
+  have lem : ⟦ Δ ⊢m su B .: 𝐬0(Ty) ⟧ ξ = (⟦Δ ⊢m B : · ⟧ ξ) .: ξ := by
+    funext; case _ i K =>
+    cases i <;> simp
+  subst (A := A) (K := K) (ξ := ξ) (.cons (a := su B) (.id Δ) j) %simp [lem]
 
 theorem Model.conv [Inhabited D] [Model D] {Δ K A B} {ξ : Nat -> (K : Kind) -> K.Fn D}
   : Δ ⊢ A ≡ B : K -> ⟦Δ ⊢m A : K⟧ ξ = ⟦Δ ⊢m B : K⟧ ξ
