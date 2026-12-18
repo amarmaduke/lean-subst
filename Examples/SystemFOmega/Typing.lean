@@ -103,6 +103,13 @@ notation:62 Δ1:62 " -⟨" r "⟩> " Δ2:62 => KindingRen r Δ1 Δ2
 
 theorem KindingRen.id Δ : Δ -⟨.id _⟩> Δ := sorry
 
+theorem KindingRen.cons {Δ1 Δ2 K r} {x : Nat} (m : Δ1 -⟨r⟩> Δ2) (j : Δ2[x]? = some K)
+  : K::Δ1 -⟨x .: r⟩> Δ2
+:= ⟨λ {x T} h =>
+  match x with
+  | 0 => by simp_all
+  | _ + 1 => m.act h⟩
+
 theorem KindingRen.comp {Δ1 Δ2 Δ3 r1 r2} (m1 : Δ1 -⟨r1⟩> Δ2) (m2 : Δ2 -⟨r2⟩> Δ3)
   : Δ1 -⟨r1 >> r2⟩> Δ3
 := sorry
@@ -117,6 +124,8 @@ theorem KindingRen.add Δ : ∀ Ks, Δ -⟨.add _ Ks.length⟩> Ks ++ Δ
 | [] => id _
 | K::Ks => (add Δ Ks).comp $ succ (Ks ++ Δ) K %simp
 
+theorem KindingRen.lift {Δ1 Δ2 r} (m : Δ1 -⟨r⟩> Δ2) K : K::Δ1 -⟨r.lift⟩> K::Δ2 := sorry
+
 structure KindingSubst (σ : Subst Ty) (Δ1 Δ2 : List Kind) where
   act : ∀ {i K}, Δ1[i]? = some K -> Δ2 ⊢ σ.act i : K
 
@@ -124,12 +133,29 @@ notation:62 Δ1:62 " -[" σ "]> " Δ2:62 => KindingSubst σ Δ1 Δ2
 
 theorem KindingSubst.id Δ : Δ -[.id _]> Δ := sorry
 
-theorem KindingSubst.cons {Δ1 Δ2 σ} {a : Action Ty} (m : Δ1 -[σ]> Δ2) (j : Δ2 ⊢ a : K)
+theorem KindingSubst.cons {Δ1 Δ2 σ K} {a : Action Ty} (m : Δ1 -[σ]> Δ2) (j : Δ2 ⊢ a : K)
   : K::Δ1 -[a .: σ]> Δ2
 := ⟨λ {x T} h =>
   match x with
   | 0 => by simp_all
   | _ + 1 => m.act h⟩
+
+theorem KindingSubst.comp {Δ1 Δ2 Δ3 σ1 σ2} (m1 : Δ1 -[σ1]> Δ2) (m2 : Δ2 -[σ2]> Δ3)
+  : Δ1 -[σ1 >> ·[σ2]]> Δ3
+:= sorry
+
+theorem KindingSubst.succ Δ K : Δ -[.add _ 1]> K::Δ :=
+  ⟨λ {i T} h =>
+    match i with
+    | 0 => .var h
+    | _ + 1 => by sorry⟩
+
+theorem KindingSubst.add Δ : ∀ Ks, Δ -[.add _ Ks.length]> Ks ++ Δ
+| [] => id _
+| K::Ks => (add Δ Ks).comp (succ (Ks ++ Δ) K) %simp
+
+theorem KindingSubst.lift {Δ1 Δ2 r} (m : Δ1 -⟨r⟩> Δ2) K : K::Δ1 -⟨r.lift⟩> K::Δ2 := sorry
+
 
 structure TypingRen (r1 : Ren Ty) (r2 : Ren Term) (Δ1 Δ2 : List Kind) (Γ1 Γ2 : List Ty) where
   ty : KindingRen r1 Δ1 Δ2
