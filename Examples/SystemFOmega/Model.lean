@@ -114,18 +114,18 @@ theorem WfSemCtx.cons [Inhabited D] {Δ ξ} (j : Δ ⊨m ξ) K (k : K.Fn D) : K:
     | 0 => by simp_all [Kind.point]
     | i + 1 => j.wf h T e⟩
 
-theorem Model.default_both [Inhabited D] [Model D] {Δ Ξ A t ξ} (wf : Ξ ⊨m ξ)
-  : Δ ⊢ t : A -> ∀ {B}, A ≠ B -> ⟦Ξ ⊢m t : B⟧ ξ = Kind.Fn.default (D := D) B
-| .var j, Ξ, B, h => by simp [wf.wf j B h]
-| .lam j, Ξ, ★, h => by simp
-| .lam (A := C) (B := D) j, Ξ, U -:> V, h => by
-  have ⟨e1, e2⟩ : C ≠ U ∧ D ≠ V := sorry
-  simp; funext i
-  have lem2 := default_both (wf.cons C i) j e2
-  sorry
-| .app j1 j2, Ξ, B, h => by simp; sorry
-| .all j, Ξ, B, h => sorry
-| .arrow j1 j2, Ξ, B, h => sorry
+-- theorem Model.default_both [Inhabited D] [Model D] {Δ Ξ A t ξ} (wf : Ξ ⊨m ξ)
+--   : Δ ⊢ t : A -> ∀ {B}, A ≠ B -> ⟦Ξ ⊢m t : B⟧ ξ = Kind.Fn.default (D := D) B
+-- | .var j, Ξ, B, h => by simp [wf.wf j B h]
+-- | .lam j, Ξ, ★, h => by simp
+-- | .lam (A := C) (B := D) j, Ξ, U -:> V, h => by
+--   have ⟨e1, e2⟩ : C ≠ U ∧ D ≠ V := sorry
+--   simp; funext i
+--   have lem2 := default_both (wf.cons C i) j e2
+--   sorry
+-- | .app j1 j2, Ξ, B, h => by simp; sorry
+-- | .all j, Ξ, B, h => sorry
+-- | .arrow j1 j2, Ξ, B, h => sorry
 
 theorem Model.default [Inhabited D] [Model D] {Δ A t ξ} (wf : Δ ⊨m ξ)
   : Δ ⊢ t : A -> ∀ {B}, A ≠ B -> ⟦Δ ⊢m t : B⟧ ξ = Kind.Fn.default (D := D) B
@@ -133,7 +133,7 @@ theorem Model.default [Inhabited D] [Model D] {Δ A t ξ} (wf : Δ ⊨m ξ)
 | .lam j, ★, h => by simp
 | .lam (A := C) (B := D) j, U -:> V, h =>
   have ⟨e1, e2⟩ : C ≠ U ∧ D ≠ V := sorry
-  by simp; funext i; rw [default (wf.cons _ _) j sorry]
+  by simp; funext i; sorry --rw [default (wf.cons _ _) j sorry]
 | .app j1 j2, _, h => by simp; sorry
 | .all j, _, h => sorry
 | .arrow j1 j2, _, h => sorry
@@ -154,8 +154,9 @@ theorem Model.conv [Inhabited D] [Model D] {Δ K A B} {ξ : Nat -> (K : Kind) ->
   simp [Kind.point]
   split; case _ e => subst e; simp
   case _ e =>
-    have lem := default (ξ := ξ) e wf j2
-    simp [lem]
+    sorry
+    -- have lem := default (ξ := ξ) e wf j2
+    -- simp [lem]
 
 
 end SystemFOmega
