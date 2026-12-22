@@ -91,31 +91,6 @@ mutual
   := sorry
 end
 
--- mutual
---   theorem SnNor.conv {S Δ Γ A B t} (e : A =β= B) : SnNor S Δ Γ A t -> SnNor S Δ Γ B t
---   | .lam (S2 := S2) (A := U) (B := V) (A' := A') (t := t) j1 j2 =>
---     have ⟨U', V', e1, e2, e3⟩ := Ty.Conv.arrow_inv e
---     have e4 : U -:> V =β= U' -:> V' := sorry
---     --have lem := j1.conv e4
---     have lem := @SnNor.lam S S2 Δ Γ U' A' V' t (j1.conv e4) sorry
---     lem %simp [e1]
---   | .tlam j1 j2 => sorry --.tlam j1 (j2.conv e)
---   | .neu j => .neu $ j.conv e
---   | .red j1 j2 => .red (j1.conv e) (j2.conv e)
-
---   theorem SnNeu.conv {S Δ Γ A B t} (e : A =β= B) : SnNeu S Δ Γ A t -> SnNeu S Δ Γ B t
---   | .var h => sorry
---   | .app j1 j2 => sorry
---   | .tapp j e => sorry
-
---   theorem SnRed.conv {S Δ Γ A B t t'} (e : A =β= B)
---     : SnRed S Δ Γ A t t' -> SnRed S Δ Γ B t t'
---   | .beta j => .beta $ j.conv $ .refl
---   | .tbeta => .tbeta
---   | .step_app j => sorry --.step_app $ j.conv sorry
---   | .step_tapp j e' => sorry --.step_tapp (j.conv e) e'
--- end
-
 @[simp]
 instance : Model SemSet where
   Arrow A B := fun
@@ -187,7 +162,8 @@ theorem SnNor.app {S Δ1 Δ2 Γ T A B} {A' B' : Ty} {ξ f a}
 | .red j1 j2 => .red (.step_app $ j1.conv e2) (app e1 e2 j j2)
 | .conv j1 j2 => app e1 sorry j j2
 
-theorem SnNor.tapp {S Δ1 Δ2 Γ K T P P' A A' ξ f} (h1 : Δ1 ⊢ A : K) (h2 : Δ2 ⊢ A' : K)
+theorem SnNor.tapp {S Δ1 Δ2 Γ K T P A ξ f}
+  (h1 : K::Δ1 ⊢ P : ★) (h2 : Δ1 ⊢ A : K) A' P' --(h3 : Δ2 ⊢ A' : K)
   (e1 : S = ⟦Δ1 ⊢m ∀[K] P : ★⟧ ξ) (e2 : Δ2 ⊢ T ≡ ∀[K] P' : ★)
   : SnNor S Δ2 Γ T f -> SnNor (⟦Δ1 ⊢m P[su A .: 𝐬0] : ★⟧ ξ) Δ2 Γ P'[su A' .: 𝐬0] (f •[A'])
 | .lam j1 j2 => sorry
@@ -196,17 +172,16 @@ theorem SnNor.tapp {S Δ1 Δ2 Γ K T P P' A A' ξ f} (h1 : Δ1 ⊢ A : K) (h2 : 
   have lem := j1 (.id Δ2 Γ)
   .red .tbeta (by {
     rw [e1] at lem; simp [Model.All] at lem
-    rw [Model.beta h1]
+    rw [Model.beta h1 h2]
     replace lem := lem (⟦Δ1 ⊢m A : ·⟧ ξ) (su A')
-
     --rw [<-Model.beta] at lem
     apply SnNor.conv _ lem
     sorry
     -- exact lem
   })
 | .neu j => .neu (.tapp (j.conv e2) rfl)
-| .red j1 j2 => .red (.step_tapp (j1.conv e2) rfl) (tapp h1 h2 e1 e2 j2)
-| .conv j1 j2 => tapp h1 h2 e1 sorry j2
+| .red j1 j2 => .red (.step_tapp (j1.conv e2) rfl) (tapp h1 h2 A' P' e1 e2 j2)
+| .conv j1 j2 => tapp h1 h2 A' P' e1 sorry j2
 
 theorem Typing.fundamental {Δ Γ t A} : Δ&Γ ⊢ t : A -> Δ&Γ ⊨ t : A
 | var j1 j2, σ, ξ, Δ', Γ', τ, m => m.act j1 j2
@@ -221,8 +196,12 @@ theorem Typing.fundamental {Δ Γ t A} : Δ&Γ ⊢ t : A -> Δ&Γ ⊨ t : A
     λ {r1 r2 Δ3 Γ3} mr {C} c =>
     j.fundamental ((m.rename mr).cons_ty K C c) %norm_subst %simp
   .tlam lem (j.fundamental (m.lift_ty K (ξ 0)) %simp)
-| tapp j1 j2 e, σ, τ, ξ, Δ', Γ', m =>
-  sorry --SnNor.tapp j2 sorry rfl sorry (j1.fundamental m) %simp [e]
+| tapp (P := P) (a := a) j1 j2 e, σ, τ, ξ, Δ', Γ', m =>
+  match j1.kinded with
+  | .all j3 =>
+    have lem1 := SnNor.tapp j3 j2 a[τ] P[τ.lift] rfl (by simp; sorry) (j1.fundamental m)
+    by simp [e]; simp at lem1; exact lem1
+    --sorry --SnNor.tapp j2 sorry rfl sorry (j1.fundamental m) %simp [e]
 | conv j1 j2, σ, τ, ξ, Δ', Γ', m =>
   have j1' := j1.fundamental m
   sorry

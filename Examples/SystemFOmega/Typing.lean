@@ -154,8 +154,7 @@ theorem KindingSubst.add Δ : ∀ Ks, Δ -[.add _ Ks.length]> Ks ++ Δ
 | [] => id _
 | K::Ks => (add Δ Ks).comp (succ (Ks ++ Δ) K) %simp
 
-theorem KindingSubst.lift {Δ1 Δ2 r} (m : Δ1 -⟨r⟩> Δ2) K : K::Δ1 -⟨r.lift⟩> K::Δ2 := sorry
-
+theorem KindingSubst.lift {Δ1 Δ2 σ} (m : Δ1 -[σ]> Δ2) K : K::Δ1 -[σ.lift]> K::Δ2 := sorry
 
 structure TypingRen (r1 : Ren Ty) (r2 : Ren Term) (Δ1 Δ2 : List Kind) (Γ1 Γ2 : List Ty) where
   ty : KindingRen r1 Δ1 Δ2

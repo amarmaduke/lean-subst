@@ -91,7 +91,7 @@ mutual
     ⟨_, e1⟩
   | .red j1 j2 =>
     have ⟨t'', e1⟩ := j2.normalize
-    ⟨_, j1.normalize e1⟩
+    sorry --⟨_, sorry⟩
 
   theorem SnNeu.normalize {S t} : SnNeu S t -> ∃ t', t.normalize = some t' ∧ ¬ t'.is_lam
   | .var => by simp [Ty.normalize, Ty.is_lam]
@@ -102,20 +102,23 @@ mutual
     cases w <;> simp
     simp [Ty.is_lam] at e1
 
-  theorem SnRed.normalize {S t t' z} : SnRed S t t' -> t'.normalize = some z -> t.normalize = some z
-  | .beta (b := b) (t := t) j, e1 => by
-    have ⟨z1, e2⟩ : ∃ z1, b.normalize = some z1 := sorry
-    have ⟨z2, e3⟩ : ∃ z2, t.normalize = some z2 := sorry
-    simp [Ty.normalize, e2, e3]; sorry
-  | .app_step j, e1 => by
-    simp [Ty.normalize] at e1
-    replace ⟨z1, e1, e2⟩ := Option.bind_eq_some_iff.1 e1
-    replace ⟨z2, e2, e3⟩ := Option.bind_eq_some_iff.1 e2
-    have lem := j.normalize e1
-    simp [Ty.normalize, lem, e2, e3]
-  | .arrow1 j, e1 => sorry
-  | .arrow2 j, e1 => sorry
-  | .all j, e1 => sorry
+  theorem SnRed.normalize {S t t'} : SnRed S t t' -> t'.normalize = t.normalize
+  | .beta (b := b) (t := t) j => by
+    simp [Ty.normalize]
+    sorry
+    -- have ⟨z1, e2⟩ : ∃ z1, b.normalize = some z1 := sorry
+    -- have ⟨z2, e3⟩ : ∃ z2, t.normalize = some z2 := sorry
+    -- simp [Ty.normalize, e2, e3]; sorry
+  | .app_step j => by
+    sorry
+    -- simp [Ty.normalize] at e1
+    -- replace ⟨z1, e1, e2⟩ := Option.bind_eq_some_iff.1 e1
+    -- replace ⟨z2, e2, e3⟩ := Option.bind_eq_some_iff.1 e2
+    -- have lem := j.normalize e1
+    -- simp [Ty.normalize, lem, e2, e3]
+  | .arrow1 j => sorry
+  | .arrow2 j => sorry
+  | .all j => sorry
 end
 end Kinding
 
