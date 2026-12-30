@@ -1,10 +1,6 @@
+import Examples.CC.List
 import Examples.CC.Term
 open LeanSubst
-
-def List.dget? {T} [RenMap T [T]] : List T -> Nat -> Option T
-| [], _ => none
-| x::_, 0 => x⟨.add T 1⟩
-| _::xs, n + 1 => (xs.dget? n)⟨.add T 1⟩
 
 namespace CC
 
@@ -12,24 +8,20 @@ section
 set_option quotPrecheck false
 set_option hygiene false
 
--- local notation:59 "⊢ " Γ:59 => Wf Γ
 local notation:59 Γ:59 " ⊢ " t:59 " : " A:59 => Typing Γ t A
 local notation:59 Γ:59 " ⊢ " t:59 " ≡ " s:59 " : " A:59 => TypingConv Γ t s A
 
 mutual
--- inductive Wf : List Term -> Prop where
--- | nil : Wf []
--- | cons {Γ A} {s : Univ} : Γ ⊢ A : s -> ⊢ Γ -> ⊢ A::Γ
-
 inductive Typing : List Term -> Term -> Term -> Prop where
 | ax {Γ} :
   Γ ⊢ ★ : □
 | var {Γ A x} {u : Univ} :
   Γ.dget? x = some A ->
   Γ ⊢ A : u ->
-  Γ ⊢ #[u] x : A
-| lam {Γ A B t} {s : Univ} :
-  Γ ⊢ A : s ->
+  Γ ⊢ #x : A
+| lam {Γ A B t} {u1 u2 : Univ} :
+  Γ ⊢ A : u1 ->
+  A::Γ ⊢ B : u2 ->
   A::Γ ⊢ t : B ->
   Γ ⊢ λ[A] t : Π[A] B
 | app {Γ A B B' f a} :
@@ -37,13 +29,13 @@ inductive Typing : List Term -> Term -> Term -> Prop where
   Γ ⊢ a : A ->
   B' = B[su a .: 𝐬0] ->
   Γ ⊢ f `• a : B'
-| pi {Γ A B} {s1 s2 : Univ} :
-  Γ ⊢ A : s1 ->
-  A::Γ ⊢ B : s2 ->
-  Γ ⊢ Π[A] B : s2
-| conv {Γ A B t} {s : Univ} :
+| pi {Γ A B} {u1 u2 : Univ} :
+  Γ ⊢ A : u1 ->
+  A::Γ ⊢ B : u2 ->
+  Γ ⊢ Π[A] B : u2
+| conv {Γ A B t} {u : Univ} :
   Γ ⊢ t : A ->
-  Γ ⊢ A ≡ B : s ->
+  Γ ⊢ A ≡ B : u ->
   Γ ⊢ t : B
 
 inductive TypingConv : List Term -> Term -> Term -> Term -> Prop where
@@ -57,8 +49,9 @@ inductive TypingConv : List Term -> Term -> Term -> Term -> Prop where
   Γ ⊢ t ≡ s : A ->
   Γ ⊢ s ≡ u : A ->
   Γ ⊢ t ≡ u : A
-| lam_congr {Γ A1 A2 B t1 t2} {s : Univ} :
-  Γ ⊢ A1 ≡ A2 : s ->
+| lam_congr {Γ A1 A2 B t1 t2} {u1 u2 : Univ} :
+  Γ ⊢ A1 ≡ A2 : u1 ->
+  A1::Γ ⊢ B : u2 ->
   A1::Γ ⊢ t1 ≡ t2 : B ->
   Γ ⊢ λ[A1] t1 ≡ λ[A2] t1 : Π[A1] B
 | app_congr {Γ A B B' f1 f2 a1 a2} :
@@ -70,20 +63,22 @@ inductive TypingConv : List Term -> Term -> Term -> Term -> Prop where
   Γ ⊢ A1 ≡ A2 : s1 ->
   A1::Γ ⊢ B1 ≡ B2 : s2 ->
   Γ ⊢ Π[A1] B1 ≡ Π[A2] B2 : s2
-| beta {Γ A B a b t} :
+| beta {Γ A B B' a b t} {u1 u2 : Univ} :
+  Γ ⊢ A : u1 ->
+  A::Γ ⊢ B : u2 ->
   A::Γ ⊢ b : B ->
   Γ ⊢ a : A ->
   t = b[su a .: 𝐬0] ->
-  Γ ⊢ (λ[A] b) `• a ≡ t : B
+  B' = B[su a .: 𝐬0] ->
+  Γ ⊢ (λ[A] b) `• a ≡ t : B'
 end
 end
 
--- notation:59 "⊢ " Γ:59 => Wf Γ
 notation:59 Γ:59 " ⊢ " t:59 " : " A:59 => Typing Γ t A
 notation:59 Γ:59 " ⊢ " t:59 " ≡ " s:59 " : " A:59 => TypingConv Γ t s A
 
 structure TypingRen (r : Ren Term) (Γ Δ : List Term) where
-  act : ∀ {x T}, Γ.dget? x = some T -> Δ[r.act x]? = some T
+  act : ∀ {x T}, Γ.dget? x = some T -> Δ.dget? (r.act x) = some T⟨r⟩
 
 notation:62 Γ:62 " -⟨" r "⟩> " Δ:62 => TypingRen r Γ Δ
 
@@ -111,10 +106,10 @@ theorem TypingRen.add Γ : ∀ As, Γ -⟨.add _ As.length⟩> As ++ Γ
 | [] => id _
 | A::As => (add Γ As).comp $ succ (As ++ Γ) A %simp
 
-theorem TypingRen.lift {Γ Δ r} (m : Γ -⟨r⟩> Δ) A : A::Γ -⟨r.lift⟩> A::Δ := sorry
+theorem TypingRen.lift {Γ Δ r} (m : Γ -⟨r⟩> Δ) A : A::Γ -⟨r.lift⟩> A⟨r⟩::Δ := sorry
 
 structure TypingSubst (σ : Subst Term) (Γ Δ : List Term) where
-  act : ∀ {i T} {u : Univ}, Γ.dget? i = some T -> Γ ⊢ T : u -> Δ ⊢ ↑[u] σ.act i : T
+  act : ∀ {i T} {u : Univ}, Γ.dget? i = some T -> Γ ⊢ T : u -> Δ ⊢ σ.act i : T
 
 notation:62 Γ:62 " -[" σ "]> " Δ:62 => TypingSubst σ Γ Δ
 
